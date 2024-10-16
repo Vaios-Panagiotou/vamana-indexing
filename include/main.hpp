@@ -1,8 +1,15 @@
 #include <vector>
+#include <string>  // Include string header
+
 using namespace std;
 
-float euclideanDistance(const vector<float>& a, const vector<float>& b) 
-vector<vector<float>> fvecs_read(const string& filename)
+#ifndef MAIN_HPP
+#define MAIN_HPP
+
+float euclideanDistance(const vector<float>& a, const vector<float>& b);  // Added semicolon
+vector<vector<float>> fvecs_read(const string& filename);  // Added semicolon
+void fvecs_read_and_populate_graph(const string& filename, int R);  // Added semicolon
+
 struct Node {
     vector<float> point;  // Point in the dataset, represented as a vector of floats
     vector<int> edges;    // Outgoing edges, i.e., indices of neighboring nodes
@@ -15,7 +22,10 @@ struct Graph {
     int dimension;  // Dimension of the points (vector size)
     
     // Constructor to initialize the graph
-    Graph(int num_nodes, int out_degree, int dim) : number_of_nodes(num_nodes), R(out_degree), dimension(dim) {
-        nodes_array.resize(num_nodes);  // Resize the nodes array to hold num_nodes nodes
+    Graph(int num_nodes, int out_degree, int dim) 
+        : R(out_degree), number_of_nodes(num_nodes), dimension(dim) {
+        nodes_array.resize(num_nodes); // Resize the vector to accommodate nodes
     }
 };
+        
+#endif // MAIN_HPP
