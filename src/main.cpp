@@ -1,57 +1,76 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
+#include <algorithm> // for std::max_element, etc.
+#include "main.h"
+using namespace std;
 
-//function to convert .fvecs file to .txt file
-void convertFvecsToTxt(const std::string &inputFileName, const std::string &outputFileName) {
-    //open the .fvecs file in binary mode
-    std::ifstream inputFile(inputFileName, std::ios::binary);
-    if (!inputFile) {
-        std::cerr << "Error opening input file: " << inputFileName << std::endl;
-        return;
+
+// Function to read all vectors from the fvecs file
+vector<vector<float>> fvecs_read(const string& filename) {
+    ifstream file(filename, ios::binary);
+
+    if (!file.is_open()) {
+        cerr << "I/O error: Unable to open the file " << filename << endl;
+        return {};
     }
 
-    //open the output file in text mode
-    std::ofstream outputFile(outputFileName);
-    if (!outputFile) {
-        std::cerr << "Error opening output file: " << outputFileName << std::endl;
-        return;
+    // Read the vector size (the dimension 'd')
+    int d;
+    file.read(reinterpret_cast<char*>(&d), sizeof(int));
+    int vecSizeInBytes = sizeof(int) + d * sizeof(float);
+
+    // Get the number of vectors in the file
+    file.seekg(0, ios::end);
+    streampos fileSize = file.tellg();
+    int totalVectors = fileSize / vecSizeInBytes;
+
+    // Move the file pointer back to the beginning to start reading vectors
+    file.seekg(0, ios::beg);
+
+    // Prepare the output vector
+    vector<vector<float>> vectors(totalVectors, vector<float>(d));
+
+    // Read all vectors
+    for (int i = 0; i < totalVectors; ++i) {
+        // Skip the first int (the dimension of each vector)
+        file.seekg(sizeof(int), ios::cur);
+
+        // Read the vector of floats
+        file.read(reinterpret_cast<char*>(vectors[i].data()), d * sizeof(float));
     }
 
-    while (!inputFile.eof()) {
-        int vectorSize = 0;
-
-        //read the size of the vector (first 4 bytes, an integer)
-        inputFile.read(reinterpret_cast<char*>(&vectorSize), sizeof(int));
-        if (inputFile.eof()) break; // If end of file, exit loop
-
-        //create a buffer to hold the floats of the vector
-        std::vector<float> vec(vectorSize);
-
-        //read the vector data (floats)
-        inputFile.read(reinterpret_cast<char*>(vec.data()), vectorSize * sizeof(float));
-
-        //write the vector to the text file
-        outputFile << "Vector size: " << vectorSize << "\n";
-        for (int i = 0; i < vectorSize; ++i) {
-            outputFile << vec[i] << " ";
-        }
-        outputFile << "\n";
-    }
-
-    //close the files
-    inputFile.close();
-    outputFile.close();
-
-    std::cout << "Data copied successfully from " << inputFileName 
-              << " to " << outputFileName << std::endl;
+    // Close the file and return the vectors
+    file.close();
+    
+    return vectors;
 }
 
-int main() {
-    std::string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
-    std::string outputFile = "output.txt"; 
+// Function to print vectors
+void printVectors(const vector<vector<float>>& vectors) {
+    for (const auto& vec : vectors) {
+        for (float val : vec) {
+            cout << val << " ";
+        }
+        cout << endl;
+    }
+}
 
+
+
+
+int main() {
+    string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
+    string outputFile = "output.txt";  // Path to the output text file
+
+    // First, convert the .fvecs file to a .txt file
     convertFvecsToTxt(inputFile, outputFile);
+    printf("Converted fvecs to txt\n");
+    fvecs_read(inputFile);
+    printVectors(fvecs_read(inputFile));
+    // Now, read the vectors from the generated text file
+
 
     return 0;
 }
+
