@@ -3,7 +3,8 @@
 #include <vector>
 #include <algorithm> // for std::max_element, etc.
 #include <numeric>   // for std::iota
-#include </home/users/sdi2100133/project1/include/main.hpp>
+//#include </home/users/sdi2100133/project1/include/main.hpp>
+#include </home/users/sdi2100172/pro/project1/include/main.hpp>
 #include <set>
 using namespace std;
 
@@ -113,7 +114,7 @@ void printVectors(const vector<vector<float>>& vectors) {
 
 
 int main() {
-    string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
+    string inputFile = "/home/users/sdi2100172/pro/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
     string outputFile = "output.txt";  // Path to the output text file
 
     // First, convert the .fvecs file to a .txt file

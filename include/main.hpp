@@ -10,19 +10,20 @@ float euclideanDistance(const vector<float>& a, const vector<float>& b);  // Add
 vector<vector<float>> fvecs_read(const string& filename);  // Added semicolon
 void fvecs_read_and_populate_graph(const string& filename, int R);  // Added semicolon
 
-
-struct Node {
+// concept using pointers to locate neighbours
+struct NNode {
     vector<float> point;  // Point in the dataset, represented as a vector of floats
-    vector<float *> connections; // connects to N numbers of other nodes (it's neighbours)
+    vector<NNode *> connections; // connects to N numbers of other nodes (it's neighbours)
     int dis; // The distance of the Destination node 
-}
+};
 
-/*
+
 struct Node {
     vector<float> point;  // Point in the dataset, represented as a vector of floats
     vector<int> edges;    // Outgoing edges, i.e., indices of neighboring nodes
+    int dis; // the distance of the Destination node 
 };
-*/
+
 
 struct Graph {
     vector<Node> nodes_array;  // Array of nodes

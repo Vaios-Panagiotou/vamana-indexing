@@ -8,8 +8,8 @@ CXXFLAGS = -Wall -std=c++11
 TARGET = main
 
 
-SRC = /home/users/sdi2100133/project1/src/main.cpp  #path to our source file
-# SRC = /home/sdi2100172/project/project1/src/main.cpp #path to our source file
+#SRC = /home/users/sdi2100133/project1/src/main.cpp  #path to our source file
+SRC = /home/users/sdi2100172/pro/project1/src/main.cpp #path to our source file
 
 all: $(TARGET)
 
