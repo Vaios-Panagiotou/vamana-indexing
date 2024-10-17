@@ -4,6 +4,7 @@
 #include <algorithm> // for std::max_element, etc.
 #include <numeric>   // for std::iota
 #include </home/users/sdi2100133/project1/include/main.hpp>
+#include <set>
 using namespace std;
 
 
@@ -78,23 +79,19 @@ void random_vamana(vector<vector<float>> vectors, int R) {
 
     // Populate the graph with edges
     for (size_t i = 0; i < vectors.size(); ++i) {
-        // Create a vector of indices from 0 to vectors.size() - 1
-        vector<int> indices(vectors.size());
-        for (size_t j = 0; j < vectors.size(); ++j) {
-            indices[j] = j; // Fill the vector with increasing integers starting from 0
+        // Create a set to store unique indices
+        set<int> unique_indices;
+
+        // Add random unique indices to the set until it contains R elements
+        while (static_cast<int>(unique_indices.size()) < R) {
+            int random_index = rand() % vectors.size();
+            if (random_index != static_cast<int>(i)) { // Ensure the index is not the current node
+                unique_indices.insert(random_index);
+            }
         }
 
-        // Remove the current index from the vector
-        indices.erase(indices.begin() + i);
-
-        // Shuffle the indices vector
-        random_shuffle(indices.begin(), indices.end());
-
-        // Keep only the first R indices
-        indices.resize(R);
-
-        // Assign the indices to the edges of the current node
-        graph.nodes_array[i].edges = indices;
+        // Convert the set to a vector and assign it to the edges of the current node
+        graph.nodes_array[i].edges = vector<int>(unique_indices.begin(), unique_indices.end());
     }
     printGraph(graph);
 }
