@@ -6,6 +6,7 @@
 //#include </home/users/sdi2100133/project1/include/main.hpp>
 #include </home/users/sdi2100172/pro/project1/include/main.hpp>
 #include <set>
+
 using namespace std;
 
 
@@ -123,6 +124,13 @@ int main() {
     random_vamana(vectors, 5);
     // Now, read the vectors from the generated text file
 
+    /*
+    // vector<int> kati = Ran_permutation(10);
+    // for (int i : kati ){
+    //     cout << i << " ";            // testing the Ran_permutation
+    // } 
+    // cout << endl;
+    */
 
     return 0;
 }

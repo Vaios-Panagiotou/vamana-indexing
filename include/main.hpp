@@ -1,5 +1,6 @@
 #include <vector>
 #include <string>  // Include string header
+#include </home/users/sdi2100172/pro/project1/src/Shuffle.cpp>
 
 using namespace std;
 
@@ -7,6 +8,7 @@ using namespace std;
 #define MAIN_HPP
 
 float euclideanDistance(const vector<float>& a, const vector<float>& b);  // Added semicolon
+vector<int> Ran_permutation(int n); // Function for shuffling up to a n number 
 vector<vector<float>> fvecs_read(const string& filename);  // Added semicolon
 void fvecs_read_and_populate_graph(const string& filename, int R);  // Added semicolon
 
