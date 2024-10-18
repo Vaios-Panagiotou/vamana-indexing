@@ -10,6 +10,7 @@
 using namespace std;
 
 
+
 // Function to read all vectors from the fvecs file
 vector<vector<float>> fvecs_read(const string& filename) {
     ifstream file(filename, ios::binary);
@@ -130,7 +131,7 @@ int main() {
     //     cout << i << " ";            // testing the Ran_permutation
     // } 
     // cout << endl;
-    
+    */
 
     return 0;
 }
