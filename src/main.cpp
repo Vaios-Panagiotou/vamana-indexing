@@ -3,14 +3,20 @@
 #include <vector>
 #include <algorithm> // for std::max_element, etc.
 #include <numeric>   // for std::iota
-//#include </home/users/sdi2100133/project1/include/main.hpp>
-#include </home/users/sdi2100172/pro/project1/include/main.hpp>
+#include </home/users/sdi2100133/project1/include/main.hpp>
+// #include </home/users/sdi2100172/pro/project1/include/main.hpp>
 #include <set>
+#include <time.h>  // For time function
+#include <stdio.h>
+#include <omp.h>  // OpenMP for parallelization
+#include <limits>  // For std::numeric_limits
+
 
 using namespace std;
 
 
 
+// Function to read all vectors from the fvecs file
 // Function to read all vectors from the fvecs file
 vector<vector<float>> fvecs_read(const string& filename) {
     ifstream file(filename, ios::binary);
@@ -53,6 +59,47 @@ vector<vector<float>> fvecs_read(const string& filename) {
     return vectors;
 }
 
+
+vector<vector<int>> ivecs_read(const string& filename) {
+    ifstream file(filename, ios::binary);
+
+    if (!file.is_open()) {
+        cerr << "I/O error: Unable to open the file " << filename << endl;
+        return {};
+    }
+
+    // Read the vector size (the dimension 'd')
+    int d;
+    file.read(reinterpret_cast<char*>(&d), sizeof(int));
+    int vecSizeInBytes = sizeof(int) + d * sizeof(int);
+
+    // Get the number of vectors in the file
+    file.seekg(0, ios::end);
+    streampos fileSize = file.tellg();
+    int totalVectors = fileSize / vecSizeInBytes;
+
+    // Move the file pointer back to the beginning to start reading vectors
+    file.seekg(0, ios::beg);
+
+    // Prepare the output vector
+    vector<vector<int>> vectors(totalVectors, vector<int>(d));
+
+    // Read all vectors
+    for (int i = 0; i < totalVectors; ++i) {
+        // Skip the first int (the dimension of each vector)
+        file.seekg(sizeof(int), ios::cur);
+
+        // Read the vector of ints
+        file.read(reinterpret_cast<char*>(vectors[i].data()), d * sizeof(int));
+    }
+
+    // Close the file and return the vectors
+    file.close();
+    
+    return vectors;
+}
+
+
 void printGraph(const Graph& graph) {
     cout << "Number of nodes: " << graph.number_of_nodes << endl;
     cout << "Out-degree: " << graph.R << endl;
@@ -71,7 +118,7 @@ void printGraph(const Graph& graph) {
         cout << endl;
     }
 }
-void random_vamana(vector<vector<float>> vectors, int R) {
+Graph random_vamana(vector<vector<float>> vectors, int R) {
     // Create a graph with the given number of nodes, out-degree, and dimension
     Graph graph(vectors.size(), R, vectors[0].size());
 
@@ -94,11 +141,11 @@ void random_vamana(vector<vector<float>> vectors, int R) {
         }
 
         // Convert the set to a vector and assign it to the edges of the current node
-        graph.nodes_array[i].edges = vector<int>(unique_indices.begin(), unique_indices.end());
+        graph.nodes_array[i].edges = set<int>(unique_indices.begin(), unique_indices.end());
     }
-    printGraph(graph);
+    // printGraph(graph);
+    return graph;
 }
-
 
 
 
@@ -116,22 +163,88 @@ void printVectors(const vector<vector<float>>& vectors) {
 
 
 int main() {
-    string inputFile = "/home/users/sdi2100172/pro/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
-    string outputFile = "output.txt";  // Path to the output text file
-
-    // First, convert the .fvecs file to a .txt file
-    fvecs_read(inputFile);
+    string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
+    string queryFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
+    string groundTruthFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
+    srand(time(NULL));  // Seed for random number generation
+    // Read the vectors from the .fvecs file
     vector<vector<float>> vectors = fvecs_read(inputFile);
-    random_vamana(vectors, 5);
-    // Now, read the vectors from the generated text file
+    vector<vector<float>> query_vectors = fvecs_read(queryFile);
+    vector<vector<int>> ground_truth = ivecs_read(groundTruthFile);
+    // Create a random Vamana graph with R = 5
+    Graph graph = random_vamana(vectors, 100);
+    // cout << "Medoid: " << findMedoid(graph) << endl;
+    // Perform Greedy Search to find the k nearest neighbors
+    // int k = 100;  // Number of nearest neighbors to find
+    int L = 200; // Candidate list size
+    // int random_number = 15;
+    // auto [nearest_neighbors, visited_nodes] = GreedySearch(graph,query_vectors[0] , 100, 150, 8736);
 
-    /*
-    // vector<int> kati = Ran_permutation(10);
-    // for (int i : kati ){
-    //     cout << i << " ";            // testing the Ran_permutation
-    // } 
+    // cout << "Nearest neighbors:" << endl;
+    // for (int neighbor : nearest_neighbors) {
+    //     cout << neighbor << " ";
+    // }
     // cout << endl;
-    */
+    // cout << "Ground truth for the first query:" << endl;
+    // for (int val : ground_truth[0]) {
+    //     cout << val << " ";
+    // }
+    // cout << endl;   
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // for (const auto& edge : graph.nodes_array[2176].edges) {
+    //     cout << euclideanDistance(graph.nodes_array[2176].point,graph.nodes_array[edge].point) << " ";
+    //     cout << endl;
+    //     for (float val : graph.nodes_array[edge].point) {
+    //         cout << val << " ";
+    //     }
+    //     cout <<"edges" << endl;
+    //     for (int edge : graph.nodes_array[2176].edges) {
+    //         cout << edge << " ";
+    //     }
+    //     cout << endl;
+    //     cout << graph.nodes_array[edge].point.size() << " ";
+    // }
+    // cout << "Nearest neighbors:" << endl;
+    
+    // cout << endl;
+    // auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, graph.nodes_array[findMedoid(graph)].point, k, L);
+
+    // cout <<visited_nodes.size()<<endl;
+    // // Print the k nearest neighbors
+    // cout << "Nearest neighbors:" << endl;
+    // for (int neighbor : nearest_neighbors) {
+    //     cout << neighbor << " ";
+    // }
+    // cout << endl;
+    // cout << nearest_neighbors.size() << endl;
+    // cout << "Visited nodes:" << endl;
+    // for (int node : visited_nodes) {
+    //     cout << node << " ";
+    // }
+    // cout << visited_nodes.size() << endl;
+    // cout << endl;
+    // cout << "edges before" << endl;
+    // cout << graph.nodes_array[findMedoid(graph)].edges.size() << endl;
+    // RobustPrune(graph,findMedoid(graph),visited_nodes,1.2,100);
+    // cout << "edges" << endl;
+    // cout << graph.nodes_array[findMedoid(graph)].edges.size() << endl;
+
+
 
     return 0;
 }
