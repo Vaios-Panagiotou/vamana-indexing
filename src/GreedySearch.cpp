@@ -69,3 +69,24 @@ pair<vector<int>, set<int>> GreedySearch(const Graph& graph, const vector<float>
             }
         }
     }
+
+    // After the search loop, clear distances for k-nearest from L_set
+    distances.clear();
+    for (int node : L_set) {
+        float dis = euclideanDistance(graph.nodes_array[node].point, xq);
+        distances.push_back({node, dis});
+    }
+
+    // Sort distances and select the k closest nodes from L_set
+    sort(distances.begin(), distances.end(), [](const pair<int, float>& a, const pair<int, float>& b) {
+        return a.second < b.second;
+    });
+
+    // Fill the result with the k closest nodes from L_set
+    for (int i = 0; i < k && i < static_cast<int>(distances.size()); ++i) {
+        result.push_back(distances[i].first);
+    }
+
+    // Return the k nearest neighbors and the set of visited nodes
+    return {result, V};
+}
