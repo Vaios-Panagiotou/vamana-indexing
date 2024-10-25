@@ -147,6 +147,36 @@ Graph random_vamana(vector<vector<float>> vectors, int R) {
     return graph;
 }
 
+// Function to calculate the medoid of the graph
+int findMedoid(const Graph& graph) {
+    int num_nodes = graph.number_of_nodes;
+    vector<float> distance_sums(num_nodes, 0.0);  // Store sum of distances for each node
+    int medoid_index = -1;                         // Index of the medoid
+    float min_distance_sum = numeric_limits<float>::max();  // Initialize to a very large number
+
+    // // Parallelize the computation of distance sums using OpenMP
+    // #pragma omp parallel for reduction(+:sum)
+    for (int i = 0; i < num_nodes; ++i) {
+        float sum = 0.0;
+        for (int j = 0; j < num_nodes; ++j) {
+            if (i == j) {  // Skip distance from node to itself
+                continue;
+            }
+            sum += euclideanDistance(graph.nodes_array[i].point, graph.nodes_array[j].point);
+        }
+        distance_sums[i] = sum;
+    }
+
+    // Find the node with the smallest sum of distances (the medoid)
+    for (int i = 0; i < num_nodes; ++i) {
+        if (distance_sums[i] < min_distance_sum) {
+            min_distance_sum = distance_sums[i];
+            medoid_index = i;
+        }
+    }
+
+    return medoid_index;
+}
 
 
 // Function to print vectors
@@ -160,7 +190,36 @@ void printVectors(const vector<vector<float>>& vectors) {
 }
 
 
+// Main Vamana Indexing Algorithm Implementation
+void VamanaIndexing(Graph &graph, int L, int R, float alpha) {
+    int num_nodes = graph.number_of_nodes;
 
+    // Find medoid
+    int s = 8736; //findMedoid(graph);
+    // cout << "Medoid: " << s << endl;
+
+    vector<int> perm = Ran_permutation(num_nodes);
+        // Iterate over each permuted node
+    for (int i = 0; i < num_nodes; ++i) {
+        int node = perm[i];
+        cout << i << endl;
+        cout << endl;
+        // Run GreedySearch
+        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, graph.nodes_array[node].point, 100, L, s);
+        
+        // Update out-neighbors of sigma(i) with RobustPrune
+        RobustPrune(graph,node, visited_nodes, alpha, R);
+
+        // For all points j in N_out(σ(i)), update out-neighbors
+        for (int neighbor : graph.nodes_array[node].edges) {
+            if (static_cast<int>(graph.nodes_array[neighbor].edges.size()) + 1 > R) {
+                RobustPrune(graph,neighbor, graph.nodes_array[neighbor].edges, alpha, R);
+            } else {
+                graph.nodes_array[neighbor].edges.insert(node);
+            } 
+        }
+    }
+}
 
 int main() {
     string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
@@ -178,6 +237,7 @@ int main() {
     // int k = 100;  // Number of nearest neighbors to find
     int L = 200; // Candidate list size
     // int random_number = 15;
+    VamanaIndexing(graph, L, 100, 1.2);
     // auto [nearest_neighbors, visited_nodes] = GreedySearch(graph,query_vectors[0] , 100, 150, 8736);
 
     // cout << "Nearest neighbors:" << endl;
