@@ -10,7 +10,7 @@ TARGET = main
 
 #SRC = /home/users/sdi2100133/project1/src/main.cpp  #path to our source file
 SRC = /home/users/sdi2100172/pro/project1/src/main.cpp #path to our source file
-
+TEST_SRC = /home/users/sdi2100172/pro/project1/src/testing.cpp
 all: $(TARGET)
 
 $(TARGET): $(SRC)
@@ -19,5 +19,10 @@ $(TARGET): $(SRC)
 run: $(TARGET)
 	./$(TARGET)
 
+test: $(TEST_SRC)
+	$(CXX) $(CXXFLAGS) -o test $(TEST_SRC)
+	./test
+
 clean:
-	rm -f $(TARGET)
+	rm -f $(TARGET) test
+

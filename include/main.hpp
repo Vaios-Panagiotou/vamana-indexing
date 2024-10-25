@@ -1,20 +1,13 @@
 #include <vector>
 #include <string>  // Include string header
 #include </home/users/sdi2100172/pro/project1/src/Functions.cpp>
-#include </home/users/sdi2100172/pro/project1/src/GreedySearch.cpp>
+//#include </home/users/sdi2100172/pro/project1/src/GreedySearch.cpp>
 
 using namespace std;
 
 #ifndef MAIN_HPP
 #define MAIN_HPP
 
-                            /* Calls for the functions */
-
-float euclideanDistance(const vector<float>& a, const vector<float>& b);  // Added semicolon
-vector<int> Ran_permutation(int n); // Function for shuffling up to a n number 
-vector<vector<float>> fvecs_read(const string& filename);  // Added semicolon
-void fvecs_read_and_populate_graph(const string& filename, int R);  // Added semicolon
-vector<int> GreedySearch(const Graph& graph, const vector<float>& xq, int k, int L);
 
 
 // concept using pointers to locate neighbours
@@ -45,4 +38,13 @@ struct Graph {
     }
 };
         
+                            /* Calls for the functions */
+
+float euclideanDistance(const vector<float>& a, const vector<float>& b);  // Added semicolon
+vector<int> Ran_permutation(int n); // Function for shuffling up to a n number 
+vector<vector<float>> fvecs_read(const string& filename);  // Added semicolon
+void fvecs_read_and_populate_graph(const string& filename, int R);  // Added semicolon
+vector<int> GreedySearch(const Graph& graph, const vector<float>& xq, int k, int L);
+
+
 #endif // MAIN_HPP
