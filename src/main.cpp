@@ -3,8 +3,8 @@
 #include <vector>
 #include <algorithm> // for std::max_element, etc.
 #include <numeric>   // for std::iota
-#include </home/users/sdi2100133/project1/include/main.hpp>
-// #include </home/users/sdi2100172/pro/project1/include/main.hpp>
+//#include </home/users/sdi2100133/project1/include/main.hpp>
+#include </home/users/sdi2100172/pro/project1/include/main.hpp>
 #include <set>
 #include <time.h>  // For time function
 #include <stdio.h>
@@ -222,9 +222,12 @@ void VamanaIndexing(Graph &graph, int L, int R, float alpha) {
 }
 
 int main() {
-    string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
-    string queryFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
-    string groundTruthFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
+    // string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
+    // string queryFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
+    // string groundTruthFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
+    string inputFile = "/home/users/sdi2100172/pro/project1/data/siftsmall/siftsmall_base.fvecs";
+    string queryFile = "/home/users/sdi2100172/pro/project1/data/siftsmall/siftsmall_query.fvecs";
+    string groundTruthFile = "/home/users/sdi2100172/pro/project1/data/siftsmall/siftsmall_groundtruth.ivecs";
     srand(time(NULL));  // Seed for random number generation
     // Read the vectors from the .fvecs file
     vector<vector<float>> vectors = fvecs_read(inputFile);

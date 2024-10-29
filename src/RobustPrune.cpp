@@ -4,8 +4,8 @@
 #include <set>
 #include <algorithm> // for std::max_element, etc.
 #include <numeric>   // for std::iota
-// #include </home/users/sdi2100172/pro/project1/include/main.hpp>
-#include </home/users/sdi2100133/project1/include/main.hpp>
+#include </home/users/sdi2100172/pro/project1/include/main.hpp>
+//#include </home/users/sdi2100133/project1/include/main.hpp>
 using namespace std;
 
 void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R){
