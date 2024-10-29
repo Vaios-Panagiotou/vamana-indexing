@@ -3,8 +3,8 @@
 #include <vector>
 #include <algorithm> // for std::max_element, etc.
 #include <numeric>   // for std::iota
-//#include </home/users/sdi2100133/project1/include/main.hpp>
-#include </home/users/sdi2100172/pro/project1/include/main.hpp>
+#include </home/users/sdi2100133/project1/include/main.hpp>
+// #include </home/users/sdi2100172/pro/project1/include/main.hpp>
 #include <set>
 #include <time.h>  // For time function
 #include <stdio.h>
@@ -194,53 +194,118 @@ void printVectors(const vector<vector<float>>& vectors) {
 void VamanaIndexing(Graph &graph, int L, int R, float alpha) {
     int num_nodes = graph.number_of_nodes;
 
-    // Find medoid
-    int s = 8736; //findMedoid(graph);
-    // cout << "Medoid: " << s << endl;
-
+    // Initialize with a given medoid (or compute if necessary)
+    int s = 8736; // findMedoid(graph);
     vector<int> perm = Ran_permutation(num_nodes);
-        // Iterate over each permuted node
+
     for (int i = 0; i < num_nodes; ++i) {
         int node = perm[i];
         cout << i << endl;
-        cout << endl;
-        // Run GreedySearch
+        cout << endl;        // Run GreedySearch for neighbors and capture the visited nodes
         auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, graph.nodes_array[node].point, 100, L, s);
-        
-        // Update out-neighbors of sigma(i) with RobustPrune
-        RobustPrune(graph,node, visited_nodes, alpha, R);
 
-        // For all points j in N_out(σ(i)), update out-neighbors
+        // Prune the neighbor list of the current node
+        RobustPrune(graph, node, visited_nodes, alpha, R);
+
+        // Refine neighbors for each node in the pruned set
         for (int neighbor : graph.nodes_array[node].edges) {
-            if (static_cast<int>(graph.nodes_array[neighbor].edges.size()) + 1 > R) {
-                RobustPrune(graph,neighbor, graph.nodes_array[neighbor].edges, alpha, R);
+            set<int> combo = {node};
+            combo.insert(graph.nodes_array[neighbor].edges.begin(), graph.nodes_array[neighbor].edges.end());
+
+            // Apply RobustPrune if the combo size exceeds the threshold
+            if (static_cast<int>(combo.size()) > R) {
+                RobustPrune(graph, neighbor, combo, alpha, R);
             } else {
-                graph.nodes_array[neighbor].edges.insert(node);
-            } 
+                // Add the current node if not already present in the neighbor's list
+                if (find(graph.nodes_array[neighbor].edges.begin(),
+                         graph.nodes_array[neighbor].edges.end(), node) == graph.nodes_array[neighbor].edges.end()) {
+                    graph.nodes_array[neighbor].edges.insert(node);
+                }
+            }
         }
     }
 }
 
+void testVamanaIndexing() {
+    string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
+    string queryFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
+    string groundTruthFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
+    // Read the vectors from the files
+    vector<vector<float>> vectors = fvecs_read(inputFile);
+    vector<vector<float>> query_vectors = fvecs_read(queryFile);
+    vector<vector<int>> ground_truth = ivecs_read(groundTruthFile);
+
+    // Create a random Vamana graph with R = 20
+    Graph graph = random_vamana(vectors, 20);
+
+    // Perform Vamana Indexing
+    int L = 200;
+    // Start measuring time
+    clock_t start_time = clock();
+
+    VamanaIndexing(graph, L, 20, 1.2);
+
+    // Stop measuring time
+    clock_t end_time = clock();
+
+    // Calculate the elapsed time in seconds
+    double elapsed_time = double(end_time - start_time) / CLOCKS_PER_SEC;
+
+    // Print the elapsed time
+    cout << "VamanaIndexing took " << elapsed_time << " seconds." << endl;
+
+    // Test the graph with query vectors and compare with ground truth
+    int correct_count = 0;
+    int total_queries = query_vectors.size();
+    int k = 100;  // Number of nearest neighbors to find
+
+    for (size_t i = 0; i < query_vectors.size(); ++i) {
+        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, query_vectors[i], k, L, 8736);
+
+        // Count how many of the nearest neighbors match the ground truth
+        int match_count = 0;
+        for (size_t j = 0; j < nearest_neighbors.size(); ++j) {
+            int neighbor = nearest_neighbors[j];
+            for (size_t k = 0; k < ground_truth[i].size(); ++k) {
+                if (ground_truth[i][k] == neighbor) {
+                    match_count++;
+                    break;
+                }
+            }
+        }
+
+        // Print the number of correct neighbors for this query
+        cout << "Query " << i << ": " << match_count << " out of " << k << " are correct." << endl;
+
+        // If more than 90% of the neighbors match, consider it correct
+        if (match_count >= 0.9 * k) {
+            correct_count++;
+        }
+    }
+
+    // Print the overall accuracy
+    double accuracy = (static_cast<double>(correct_count) / total_queries) * 100.0;
+    cout << "Accuracy of Vamana Indexing: " << accuracy << "%" << endl;
+}
+
 int main() {
-    // string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
-    // string queryFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
-    // string groundTruthFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
-    string inputFile = "/home/users/sdi2100172/pro/project1/data/siftsmall/siftsmall_base.fvecs";
-    string queryFile = "/home/users/sdi2100172/pro/project1/data/siftsmall/siftsmall_query.fvecs";
-    string groundTruthFile = "/home/users/sdi2100172/pro/project1/data/siftsmall/siftsmall_groundtruth.ivecs";
+    string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
+    string queryFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
+    string groundTruthFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
     srand(time(NULL));  // Seed for random number generation
     // Read the vectors from the .fvecs file
     vector<vector<float>> vectors = fvecs_read(inputFile);
     vector<vector<float>> query_vectors = fvecs_read(queryFile);
     vector<vector<int>> ground_truth = ivecs_read(groundTruthFile);
     // Create a random Vamana graph with R = 5
-    Graph graph = random_vamana(vectors, 100);
+    // Graph graph = random_vamana(vectors, 100);
     // cout << "Medoid: " << findMedoid(graph) << endl;
     // Perform Greedy Search to find the k nearest neighbors
     // int k = 100;  // Number of nearest neighbors to find
-    int L = 200; // Candidate list size
+    // int L = 200; // Candidate list size
     // int random_number = 15;
-    VamanaIndexing(graph, L, 100, 1.2);
+    // VamanaIndexing(graph, L, 100, 1.2);
+    testVamanaIndexing();
     // auto [nearest_neighbors, visited_nodes] = GreedySearch(graph,query_vectors[0] , 100, 150, 8736);
 
     // cout << "Nearest neighbors:" << endl;
@@ -311,4 +376,3 @@ int main() {
 
     return 0;
 }
-

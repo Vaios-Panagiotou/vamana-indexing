@@ -1,10 +1,11 @@
 
 
 
-#include "/home/users/sdi2100172/pro/project1/include/acutest.hpp"
-#include "/home/users/sdi2100172/pro/project1/src/Functions.cpp"
-#include "/home/users/sdi2100172/pro/project1/src/GreedySearch.cpp"
-#include "/home/users/sdi2100172/pro/project1/include/main.hpp"
+#include "/home/users/sdi2100133/project1/include/acutest.hpp"
+#include "/home/users/sdi2100133/project1/src/Functions.cpp"
+#include "/home/users/sdi2100133/project1/src/GreedySearch.cpp"
+#include "/home/users/sdi2100133/project1/src/RobustPrune.cpp"
+// #include "/home/users/sdi2100133/project1/src/main.cpp"
 //#include "/home/users/sdi2100172/pro/project1/src/main.cpp"
 
 #include <iostream>
@@ -93,11 +94,32 @@ void test_GreedySearch() {
     TEST_CHECK(visited == expected_visited);
 }
 
+// Unit Test for RobustPrune
+void test_RobustPrune(void) {
+    int num_nodes = 10;
+    int out_degree = 5;
+    int dimension = 3;
+    Graph graph(num_nodes, out_degree, dimension);
+    setup_dummy_graph(graph);
+
+    int p = 0;  // Node to prune
+    float alpha = 1.2;
+    int R = 2;
+    std::set<int> V = {1, 2};  // Visited set
+
+    RobustPrune(graph, p, V, alpha, R);
+    
+    // Test the expected size of pruned edges and the presence of some edges
+    TEST_CHECK(graph.nodes_array[p].edges.size() <= static_cast<size_t>(R));
+    TEST_CHECK(graph.nodes_array[p].edges.count(1) || graph.nodes_array[p].edges.count(2));
+}
+
 
 TEST_LIST = {
     {"test_euclideanDistance", test_euclideanDistance},
     {"test_Ran_permutation", test_Ran_permutation},
     {"test_GreedySearch", test_GreedySearch},
+    {"test_RobustPrune", test_RobustPrune},
     {NULL, NULL}
 };
 

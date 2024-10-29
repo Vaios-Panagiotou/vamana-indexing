@@ -2,7 +2,8 @@
 #include <vector>
 #include <iostream>
 #include <cmath> // For sqrt function
-
+#include <cstdlib> // For srand and rand
+#include <ctime>   // For time
 using namespace std;
 
 float euclideanDistance(const vector<float>& a, const vector<float>& b) {
@@ -15,17 +16,21 @@ float euclideanDistance(const vector<float>& a, const vector<float>& b) {
 
 
 
-vector<int> Ran_permutation(int n) {
 
+
+vector<int> Ran_permutation(int n) {
     vector<int> Nums;
     
-    // populating the vector with in order numbers 
-    for (int i = 0 ;  i < n ; i++){ 
+    // Populating the vector with in-order numbers 
+    for (int i = 0; i < n; i++) { 
         Nums.push_back(i);
     }
 
-    random_shuffle(Nums.begin(), Nums.end()); //shuffling them into a random order
+    // Seed the random number generator with the current time
+    srand(static_cast<unsigned int>(time(nullptr)));
 
-    return Nums; // returns the vector with the random order numbers
+    // Shuffle the vector into a random order
+    random_shuffle(Nums.begin(), Nums.end());
 
+    return Nums; // Return the vector with the random order numbers
 }
