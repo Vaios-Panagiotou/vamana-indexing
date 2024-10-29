@@ -10,21 +10,7 @@ using namespace std;
 #ifndef MAIN_HPP
 #define MAIN_HPP
 
-                            /* Calls for the functions */
 
-float euclideanDistance(const vector<float>& a, const vector<float>& b);  // Added semicolon
-vector<int> Ran_permutation(int n); // Function for shuffling up to a n number 
-vector<vector<float>> fvecs_read(const string& filename);  // Added semicolon
-void fvecs_read_and_populate_graph(const string& filename, int R);  // Added semicolon
-vector<int> GreedySearch(const Graph& graph, const vector<float>& xq, int k, int L);
-
-
-// concept using pointers to locate neighbours
-struct NNode {
-    vector<float> point;  // Point in the dataset, represented as a vector of floats
-    vector<NNode *> connections; // connects to N numbers of other nodes (it's neighbours)
-    int dis; // The distance of the Destination node 
-};
 
 
 struct Node {
@@ -45,5 +31,13 @@ struct Graph {
         nodes_array.resize(num_nodes); // Resize the vector to accommodate nodes
     }
 };
-        
+
+                            /* Calls for the functions */
+
+float euclideanDistance(const vector<float>& a, const vector<float>& b);  // Added semicolon
+vector<int> Ran_permutation(int n); // Function for shuffling up to a n number 
+vector<vector<float>> fvecs_read(const string& filename);  // Added semicolon
+void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R);
+void fvecs_read_and_populate_graph(const string& filename, int R);  // Added semicolon
+pair<vector<int>, set<int>> GreedySearch(const Graph& graph, const vector<float>& xq, int k, int L, int medoid);  
 #endif // MAIN_HPP
