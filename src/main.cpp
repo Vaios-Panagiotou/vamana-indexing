@@ -100,24 +100,7 @@ vector<vector<int>> ivecs_read(const string& filename) {
 }
 
 
-void printGraph(const Graph& graph) {
-    cout << "Number of nodes: " << graph.number_of_nodes << endl;
-    cout << "Out-degree: " << graph.R << endl;
-    cout << "Dimension: " << graph.dimension << endl;
 
-    for (int i = 0; i < graph.number_of_nodes; ++i) {
-        cout << "Node " << i << ":\n";
-        cout << "Point: ";
-        for (float val : graph.nodes_array[i].point) {
-            cout << val << " ";
-        }
-        cout << "\nEdges: ";
-        for (int edge : graph.nodes_array[i].edges) {
-            cout << edge << " ";
-        }
-        cout << endl;
-    }
-}
 Graph random_vamana(vector<vector<float>> vectors, int R) {
     // Create a graph with the given number of nodes, out-degree, and dimension
     Graph graph(vectors.size(), R, vectors[0].size());
@@ -179,15 +162,6 @@ int findMedoid(const Graph& graph) {
 }
 
 
-// Function to print vectors
-void printVectors(const vector<vector<float>>& vectors) {
-    for (const auto& vec : vectors) {
-        for (float val : vec) {
-            cout << val << " ";
-        }
-        cout << endl;
-    }
-}
 
 
 // Main Vamana Indexing Algorithm Implementation
@@ -289,90 +263,6 @@ void testVamanaIndexing() {
 }
 
 int main() {
-    string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
-    string queryFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
-    string groundTruthFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
-    srand(time(NULL));  // Seed for random number generation
-    // Read the vectors from the .fvecs file
-    vector<vector<float>> vectors = fvecs_read(inputFile);
-    vector<vector<float>> query_vectors = fvecs_read(queryFile);
-    vector<vector<int>> ground_truth = ivecs_read(groundTruthFile);
-    // Create a random Vamana graph with R = 5
-    // Graph graph = random_vamana(vectors, 100);
-    // cout << "Medoid: " << findMedoid(graph) << endl;
-    // Perform Greedy Search to find the k nearest neighbors
-    // int k = 100;  // Number of nearest neighbors to find
-    // int L = 200; // Candidate list size
-    // int random_number = 15;
-    // VamanaIndexing(graph, L, 100, 1.2);
     testVamanaIndexing();
-    // auto [nearest_neighbors, visited_nodes] = GreedySearch(graph,query_vectors[0] , 100, 150, 8736);
-
-    // cout << "Nearest neighbors:" << endl;
-    // for (int neighbor : nearest_neighbors) {
-    //     cout << neighbor << " ";
-    // }
-    // cout << endl;
-    // cout << "Ground truth for the first query:" << endl;
-    // for (int val : ground_truth[0]) {
-    //     cout << val << " ";
-    // }
-    // cout << endl;   
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    // for (const auto& edge : graph.nodes_array[2176].edges) {
-    //     cout << euclideanDistance(graph.nodes_array[2176].point,graph.nodes_array[edge].point) << " ";
-    //     cout << endl;
-    //     for (float val : graph.nodes_array[edge].point) {
-    //         cout << val << " ";
-    //     }
-    //     cout <<"edges" << endl;
-    //     for (int edge : graph.nodes_array[2176].edges) {
-    //         cout << edge << " ";
-    //     }
-    //     cout << endl;
-    //     cout << graph.nodes_array[edge].point.size() << " ";
-    // }
-    // cout << "Nearest neighbors:" << endl;
-    
-    // cout << endl;
-    // auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, graph.nodes_array[findMedoid(graph)].point, k, L);
-
-    // cout <<visited_nodes.size()<<endl;
-    // // Print the k nearest neighbors
-    // cout << "Nearest neighbors:" << endl;
-    // for (int neighbor : nearest_neighbors) {
-    //     cout << neighbor << " ";
-    // }
-    // cout << endl;
-    // cout << nearest_neighbors.size() << endl;
-    // cout << "Visited nodes:" << endl;
-    // for (int node : visited_nodes) {
-    //     cout << node << " ";
-    // }
-    // cout << visited_nodes.size() << endl;
-    // cout << endl;
-    // cout << "edges before" << endl;
-    // cout << graph.nodes_array[findMedoid(graph)].edges.size() << endl;
-    // RobustPrune(graph,findMedoid(graph),visited_nodes,1.2,100);
-    // cout << "edges" << endl;
-    // cout << graph.nodes_array[findMedoid(graph)].edges.size() << endl;
-
-
-
     return 0;
 }
