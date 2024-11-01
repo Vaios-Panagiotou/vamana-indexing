@@ -1,5 +1,4 @@
-![example workflow](https://github.com/<Alphawastaken>/<project1>/actions/workflows/<tests>.cpp/badge.svg)
-
+![example workflow](https://github.com/alphawastaken/project1/actions/workflows/tests.cpp/badge.svg)
 
 
 project 1 by 
