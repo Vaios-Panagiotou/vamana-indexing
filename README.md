@@ -1,3 +1,4 @@
+![example workflow](https://github.com/<Alphawastaken>/<project1>/actions/workflows/<WORKFLOW>.yml/badge.svg)
 project 1 by 
 Βαιος Παναγιωτου sdi2100133 
 and 
