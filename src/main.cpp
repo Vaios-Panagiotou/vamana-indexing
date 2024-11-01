@@ -130,36 +130,36 @@ Graph random_vamana(vector<vector<float>> vectors, int R) {
     return graph;
 }
 
-// Function to calculate the medoid of the graph
-int findMedoid(const Graph& graph) {
-    int num_nodes = graph.number_of_nodes;
-    vector<float> distance_sums(num_nodes, 0.0);  // Store sum of distances for each node
-    int medoid_index = -1;                         // Index of the medoid
-    float min_distance_sum = numeric_limits<float>::max();  // Initialize to a very large number
+// // Function to calculate the medoid of the graph
+// int findMedoid(const Graph& graph) {
+//     int num_nodes = graph.number_of_nodes;
+//     vector<float> distance_sums(num_nodes, 0.0);  // Store sum of distances for each node
+//     int medoid_index = -1;                         // Index of the medoid
+//     float min_distance_sum = numeric_limits<float>::max();  // Initialize to a very large number
 
-    // // Parallelize the computation of distance sums using OpenMP
-    // #pragma omp parallel for reduction(+:sum)
-    for (int i = 0; i < num_nodes; ++i) {
-        float sum = 0.0;
-        for (int j = 0; j < num_nodes; ++j) {
-            if (i == j) {  // Skip distance from node to itself
-                continue;
-            }
-            sum += euclideanDistance(graph.nodes_array[i].point, graph.nodes_array[j].point);
-        }
-        distance_sums[i] = sum;
-    }
+//     // // Parallelize the computation of distance sums using OpenMP
+//     // #pragma omp parallel for reduction(+:sum)
+//     for (int i = 0; i < num_nodes; ++i) {
+//         float sum = 0.0;
+//         for (int j = 0; j < num_nodes; ++j) {
+//             if (i == j) {  // Skip distance from node to itself
+//                 continue;
+//             }
+//             sum += euclideanDistance(graph.nodes_array[i].point, graph.nodes_array[j].point);
+//         }
+//         distance_sums[i] = sum;
+//     }
 
-    // Find the node with the smallest sum of distances (the medoid)
-    for (int i = 0; i < num_nodes; ++i) {
-        if (distance_sums[i] < min_distance_sum) {
-            min_distance_sum = distance_sums[i];
-            medoid_index = i;
-        }
-    }
+//     // Find the node with the smallest sum of distances (the medoid)
+//     for (int i = 0; i < num_nodes; ++i) {
+//         if (distance_sums[i] < min_distance_sum) {
+//             min_distance_sum = distance_sums[i];
+//             medoid_index = i;
+//         }
+//     }
 
-    return medoid_index;
-}
+//     return medoid_index;
+// }
 
 
 
@@ -169,7 +169,7 @@ void VamanaIndexing(Graph &graph, int L, int R, float alpha) {
     int num_nodes = graph.number_of_nodes;
 
     // Initialize with a given medoid (or compute if necessary)
-    int s = 8736; // findMedoid(graph);
+    int s = findMedoid(graph); // 8736;
     vector<int> perm = Ran_permutation(num_nodes);
 
     for (int i = 0; i < num_nodes; ++i) {
@@ -210,14 +210,14 @@ void testVamanaIndexing() {
     vector<vector<int>> ground_truth = ivecs_read(groundTruthFile);
 
     // Create a random Vamana graph with R = 20
-    Graph graph = random_vamana(vectors, 20);
+    Graph graph = random_vamana(vectors, 15);
 
     // Perform Vamana Indexing
-    int L = 200;
+    int L = 150;
     // Start measuring time
     clock_t start_time = clock();
 
-    VamanaIndexing(graph, L, 20, 1.2);
+    VamanaIndexing(graph, L, 15, 1.2);
 
     // Stop measuring time
     clock_t end_time = clock();

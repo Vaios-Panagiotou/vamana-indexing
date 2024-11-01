@@ -36,6 +36,7 @@ struct Graph {
 
 float euclideanDistance(const vector<float>& a, const vector<float>& b);  // Added semicolon
 vector<int> Ran_permutation(int n); // Function for shuffling up to a n number 
+int findMedoid(const Graph& graph) ; // Function to calculate the medoid of the graph
 vector<vector<float>> fvecs_read(const string& filename);  // Added semicolon
 void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R);
 void fvecs_read_and_populate_graph(const string& filename, int R);  // Added semicolon
