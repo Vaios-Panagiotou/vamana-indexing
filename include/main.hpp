@@ -35,6 +35,7 @@ struct Graph {
                             /* Calls for the functions */
 
 float euclideanDistance(const vector<float>& a, const vector<float>& b);  // Added semicolon
+void VamanaIndexing(Graph &graph, int L, int R, float alpha) ; // Function to perform Vamana Indexing
 vector<int> Ran_permutation(int n); // Function for shuffling up to a n number 
 int findMedoid(const Graph& graph) ; // Function to calculate the medoid of the graph
 vector<vector<float>> fvecs_read(const string& filename);  // Added semicolon

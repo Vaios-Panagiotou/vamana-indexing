@@ -5,6 +5,8 @@
 #include "/home/users/sdi2100133/project1/src/Functions.cpp"
 #include "/home/users/sdi2100133/project1/src/GreedySearch.cpp"
 #include "/home/users/sdi2100133/project1/src/RobustPrune.cpp"
+#include "/home/users/sdi2100133/project1/src/vamana.cpp"
+#include "/home/users/sdi2100133/project1/src/medoid.cpp"
 // #include "/home/users/sdi2100133/project1/src/main.cpp"
 //#include "/home/users/sdi2100172/pro/project1/src/main.cpp"
 
@@ -68,9 +70,9 @@ void setup_dummy_graph(Graph &graph) {
 
 void test_GreedySearch() {
     // Create a simple graph
-    int num_nodes = 10;
-    int out_degree = 5;
-    int dimension = 3;
+    int num_nodes = 3;
+    int out_degree = 2;
+    int dimension = 2;
     Graph graph(num_nodes, out_degree, dimension);
     setup_dummy_graph(graph);
     
@@ -80,7 +82,7 @@ void test_GreedySearch() {
     // Parameters
     int k = 2;
     int L = 3;
-    int medoid = 0;
+    int medoid = findMedoid(graph);
 
     // Expected result
     vector<int> expected_result = {0, 1};
@@ -96,9 +98,9 @@ void test_GreedySearch() {
 
 // Unit Test for RobustPrune
 void test_RobustPrune(void) {
-    int num_nodes = 10;
-    int out_degree = 5;
-    int dimension = 3;
+    int num_nodes = 3;
+    int out_degree = 2;
+    int dimension = 2;
     Graph graph(num_nodes, out_degree, dimension);
     setup_dummy_graph(graph);
 
@@ -114,12 +116,33 @@ void test_RobustPrune(void) {
     TEST_CHECK(graph.nodes_array[p].edges.count(1) || graph.nodes_array[p].edges.count(2));
 }
 
+void test_VamanaIndexing() {
+    int num_nodes = 3;
+    int out_degree = 2;
+    int dimension = 2;
+    Graph graph(num_nodes, out_degree, dimension);
+    setup_dummy_graph(graph);
+
+    int L = 3;
+    int R = 2;
+    float alpha = 1.2;
+
+    VamanaIndexing(graph, L, R, alpha);
+
+    // Check if the graph has been indexed correctly
+    for (int i = 0; i < num_nodes; ++i) {
+        TEST_CHECK(graph.nodes_array[i].edges.size() <= static_cast<size_t>(R));
+    }
+
+
+}
 
 TEST_LIST = {
     {"test_euclideanDistance", test_euclideanDistance},
     {"test_Ran_permutation", test_Ran_permutation},
     {"test_GreedySearch", test_GreedySearch},
     {"test_RobustPrune", test_RobustPrune},
+    {"test_VamanaIndexing", test_VamanaIndexing},
     {NULL, NULL}
 };
 
