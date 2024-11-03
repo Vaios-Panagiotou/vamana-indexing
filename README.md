@@ -1,3 +1,6 @@
+![example workflow](https://github.com/alphawastaken/project1/actions/workflows/tests.cpp/badge.svg)
+
+
 project 1 by 
 Βαιος Παναγιωτου sdi2100133 
 and 
