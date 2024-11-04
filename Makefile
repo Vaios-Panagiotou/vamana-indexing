@@ -1,33 +1,38 @@
 #CPP compiler we use
 CXX = g++
 
+CXXFLAGS = -Wall -std=c++17 -O3 -march=native -fopenmp -Iinclude
 
-CXXFLAGS = -Wall -std=c++17
-
-
-#Output filename after compilation 
+# Output filename after compilation 
 TARGET = main
 
+# Source files
+SRC = src/main.cpp \
+	src/GreedySearch.cpp \
+	src/Functions.cpp \
+	src/RobustPrune.cpp \
+	src/medoid.cpp \
+	src/vamana.cpp 
 
-SRC = /home/users/sdi2100133/project1/src/main.cpp \
-      /home/users/sdi2100133/project1/src/GreedySearch.cpp \
-      /home/users/sdi2100133/project1/src/Functions.cpp \
-	   /home/users/sdi2100133/project1/src/RobustPrune.cpp \
-	   /home/users/sdi2100133/project1/src/medoid.cpp \
-	   /home/users/sdi2100133/project1/src/vamana.cpp \
-# SRC = /home/users/sdi2100172/pro/project1/src/main.cpp #path to our source file
-TEST_SRC = /home/users/sdi2100133/project1/src/test.cpp
+# Test file
+TEST_SRC = src/test.cpp
+
+# Main target
 all: $(TARGET)
 
+# Build main executable
 $(TARGET): $(SRC)
 	$(CXX) $(CXXFLAGS) -o $(TARGET) $(SRC)
 
+# Run main executable
 run: $(TARGET)
 	./$(TARGET)
 
-test: $(TEST_SRC)
-	$(CXX) $(CXXFLAGS) -o test $(TEST_SRC)
+# Build test executable, including all necessary source files
+test: $(TEST_SRC) $(filter-out src/main.cpp, $(SRC))
+	$(CXX) $(CXXFLAGS) -o test $(TEST_SRC) $(filter-out src/main.cpp, $(SRC))
 	./test
 
+# Clean up executables
 clean:
 	rm -f $(TARGET) test

@@ -3,13 +3,12 @@
 #include <vector>
 #include <algorithm> // for std::max_element, etc.
 #include <numeric>   // for std::iota
-#include </home/users/sdi2100133/project1/include/main.hpp>
-// #include </home/users/sdi2100172/pro/project1/include/main.hpp>
+#include "main.hpp"
 #include <set>
 #include <time.h>  // For time function
 #include <stdio.h>
-#include <omp.h>  // OpenMP for parallelization
 #include <limits>  // For std::numeric_limits
+#include <cmath>   // For log function
 
 
 using namespace std;
@@ -131,11 +130,12 @@ Graph random_vamana(vector<vector<float>> vectors, int R) {
 }
 
 
-void testVamanaIndexing() {
+void testVamanaIndexing(int R, int L, float alpha, int k) {
     string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
     string queryFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
     string groundTruthFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
     // Read the vectors from the files
+    
     cout << "===== Starting Vamana Indexing Test =====" << endl;
 
     // Step 1: Read vectors from files
@@ -152,15 +152,17 @@ void testVamanaIndexing() {
     cout << "[INFO] Number of ground truth entries: " << ground_truth.size() << endl;
 
     // Create a random Vamana graph with R = 20
-    int R = 16;
+
     cout << "\n[INFO] Creating random Vamana graph with R = " << R << " ..." << endl;
+    
     Graph graph = random_vamana(vectors, R);
     cout << "[INFO] Graph created with " << graph.number_of_nodes << " nodes." << endl;
 
-    int L = 150;
+ 
     cout << "\n[INFO] Starting VamanaIndexing with L = " << L << " ..." << endl;
     clock_t start_time = clock();
-    VamanaIndexing(graph, L, R, 1.2);
+    int medoid = findMedoid(graph);
+    VamanaIndexing(graph, L, R, alpha,medoid);
     clock_t end_time = clock();
     double elapsed_time = double(end_time - start_time) / CLOCKS_PER_SEC;
     cout << "[INFO] VamanaIndexing completed in " << elapsed_time << " seconds." << endl;
@@ -174,14 +176,13 @@ void testVamanaIndexing() {
     cout << "\n[INFO] Graph has " << total_edges << " total edges." << endl;
     cout << "[INFO] Average number of edges per node: " << average_edges_per_node << endl;
     // Print the average number of edges per node
-
+    precomputeQueryDistances(graph, query_vectors);
     // Test the graph with query vectors and compare with ground truth
     int correct_count = 0;
     int total_queries = query_vectors.size();
-    int k = 100;  // Number of nearest neighbors to find
 
     for (size_t i = 0; i < query_vectors.size(); ++i) {
-        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, query_vectors[i], k, L, 8736);
+        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, i, k, L,medoid,true);
         cout << "\n[Query " << i + 1 << "] Finding " << k << " nearest neighbors..." << endl;
 
         // Count how many of the nearest neighbors match the ground truth
@@ -217,6 +218,28 @@ void testVamanaIndexing() {
 }
 
 int main() {
-    testVamanaIndexing();
+    //CHANGE THE VALUES TO YOUR LIKING 
+    int R=25;
+    int L=200;
+    float alpha=1.2;
+    int K=100;
+
+
+    if (L < K){
+        cout << "L should be greater than K" << endl;
+        return 1;
+    }
+    if (alpha < 1){
+        cout << "Alpha should be greater than 1" << endl;
+        return 1;
+    }
+    if (R < 13){//13 is the log(n) where n is the number of nodes(10000)
+        cout << "R should be greater than log(n)" << endl;
+        return 1;
+    }
+
+
+
+    testVamanaIndexing(R,L,alpha,K);
     return 0;
 }

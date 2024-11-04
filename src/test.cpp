@@ -1,22 +1,12 @@
 
-
-
-#include "/home/users/sdi2100133/project1/include/acutest.hpp"
-#include "/home/users/sdi2100133/project1/src/Functions.cpp"
-#include "/home/users/sdi2100133/project1/src/GreedySearch.cpp"
-#include "/home/users/sdi2100133/project1/src/RobustPrune.cpp"
-#include "/home/users/sdi2100133/project1/src/vamana.cpp"
-#include "/home/users/sdi2100133/project1/src/medoid.cpp"
-// #include "/home/users/sdi2100133/project1/src/main.cpp"
-//#include "/home/users/sdi2100172/pro/project1/src/main.cpp"
-
+#include "acutest.hpp"
+#include "main.hpp"
 #include <iostream>
 #include <assert.h>
 #include <cmath>
 #include <vector>
 #include <set>
 #include <fstream>
-//#include <unordered_set>
 
 
 
@@ -66,6 +56,12 @@ void setup_dummy_graph(Graph &graph) {
     graph.nodes_array[0].edges = {1, 2};
     graph.nodes_array[1].edges = {0};
     graph.nodes_array[2].edges = {0};
+        // Set up a dummy distance matrix
+    graph.distance_matrix = {{0.0, 1.414, 2.828},
+                             {1.414, 0.0, 1.414},
+                             {2.828, 1.414, 0.0}};
+
+
 }
 
 void test_GreedySearch() {
@@ -77,7 +73,7 @@ void test_GreedySearch() {
     setup_dummy_graph(graph);
     
     // Query point
-    vector<float> xq = {0.5, 0.5};
+    int xq = 1;  // Index of the query node in the distance matrix
 
     // Parameters
     int k = 2;
@@ -85,15 +81,16 @@ void test_GreedySearch() {
     int medoid = findMedoid(graph);
 
     // Expected result
-    vector<int> expected_result = {0, 1};
+    vector<int> expected_result = {1, 0};  // Adjust expected result based on dummy data
     set<int> expected_visited = {0, 1, 2};
 
-    // Run GreedySearch
-    auto [result, visited] = GreedySearch(graph, xq, k, L, medoid);
+    // Run GreedySearch with isQuery set to false (use distance_matrix for base vectors)
+    auto [result, visited] = GreedySearch(graph, xq, k, L, medoid, false);
 
-    // Check results
+    // Check results for base vector distances
     TEST_CHECK(result == expected_result);
     TEST_CHECK(visited == expected_visited);
+
 }
 
 // Unit Test for RobustPrune
@@ -115,6 +112,8 @@ void test_RobustPrune(void) {
     TEST_CHECK(graph.nodes_array[p].edges.size() <= static_cast<size_t>(R));
     TEST_CHECK(graph.nodes_array[p].edges.count(1) || graph.nodes_array[p].edges.count(2));
 }
+//Might SEGFAULT if medoid is hardcoded in VamanaIndexing`
+
 
 void test_VamanaIndexing() {
     int num_nodes = 3;
@@ -126,13 +125,14 @@ void test_VamanaIndexing() {
     int L = 3;
     int R = 2;
     float alpha = 1.2;
-
-    VamanaIndexing(graph, L, R, alpha);
+    int medoid = findMedoid(graph);
+    VamanaIndexing(graph, L, R, alpha,medoid);
 
     // Check if the graph has been indexed correctly
     for (int i = 0; i < num_nodes; ++i) {
         TEST_CHECK(graph.nodes_array[i].edges.size() <= static_cast<size_t>(R));
     }
+
 
 
 }

@@ -4,25 +4,31 @@
 #include <set>
 #include <set>
 #include <algorithm> // for std::max_element, etc.
-#include </home/users/sdi2100133/project1/include/main.hpp>
+#include "main.hpp"
 
 using namespace std;
 
-pair<vector<int>, set<int>> GreedySearch(const Graph& graph, const vector<float>& xq, int k, int L, int medoid) {
+pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int medoid,bool isQuery) {
     set<int> L_set = {medoid};  // Start with the initial node
     set<int> V;                  // Set to store visited nodes
     vector<int> result;          // To store the k nearest neighbors
-    set<pair<int, float>> L_set_euclidean = {{medoid, euclideanDistance(graph.nodes_array[medoid].point, xq)}};
+    set<pair<int, float>> L_set_euclidean = {{medoid, 0.0}};  // To store the distances of nodes in L_set
     set<int> L_V = {medoid};     // Stores nodes in L_set not yet in V
 
     // Start the search loop
     while (!L_V.empty()) {
+        float dis;
         float min_distance = numeric_limits<float>::max();
         int p_star = -1;
 
         // Find the closest node in L_V to the query point
         for (int p : L_V) {
-            float dis = euclideanDistance(graph.nodes_array[p].point, xq);
+            if (!isQuery){
+                dis = graph.distance_matrix[p][xq];
+            }
+            else{
+                dis = graph.query_distance_matrix[p][xq];
+            }
             if (dis < min_distance) {
                 min_distance = dis;
                 p_star = p;
@@ -36,7 +42,12 @@ pair<vector<int>, set<int>> GreedySearch(const Graph& graph, const vector<float>
         for (int neighbor : graph.nodes_array[p_star].edges) {
             if (V.find(neighbor) == V.end()) {
                 L_set.insert(neighbor);
-                L_set_euclidean.insert({neighbor, euclideanDistance(graph.nodes_array[neighbor].point, xq)});
+                if (!isQuery){
+                    L_set_euclidean.insert({neighbor, graph.distance_matrix[neighbor][xq]});
+                }
+                else{
+                L_set_euclidean.insert({neighbor, graph.query_distance_matrix[neighbor][xq]});
+                }
             }
         }
 

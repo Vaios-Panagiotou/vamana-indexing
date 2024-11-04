@@ -5,8 +5,7 @@
 #include <set>
 #include <algorithm> // for std::max_element, etc.
 #include <numeric>   // for std::iota
-// #include </home/users/sdi2100172/pro/project1/include/main.hpp>
-#include </home/users/sdi2100133/project1/include/main.hpp>
+#include "main.hpp"
 using namespace std;
 
 void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R) {
@@ -22,7 +21,7 @@ void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R) {
 
         // Find the closest node (p_star) to the query node p
         for (int candidate : V) {
-            float dis = euclideanDistance(graph.nodes_array[p].point, graph.nodes_array[candidate].point);
+            float dis = graph.distance_matrix[p][candidate];
             if (dis < min_dis) {
                 min_dis = dis;
                 p_star = candidate;
@@ -39,8 +38,8 @@ void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R) {
         // For each candidate in V, check alpha distance condition for removal
         for (int candidate : V) {
             if (candidate != p_star) {
-                float dis_p_candidate = euclideanDistance(graph.nodes_array[p].point, graph.nodes_array[candidate].point);
-                float dis_p_star_candidate = euclideanDistance(graph.nodes_array[p_star].point, graph.nodes_array[candidate].point);
+                float dis_p_candidate = graph.distance_matrix[p][candidate];
+                float dis_p_star_candidate = graph.distance_matrix[p_star][candidate];
 
                 if (alpha * dis_p_star_candidate <= dis_p_candidate) {
                     nodes_to_erase.push_back(candidate);
