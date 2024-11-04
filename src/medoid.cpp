@@ -3,7 +3,7 @@
 #include <vector>
 #include <algorithm> // for std::max_element, etc.
 #include <numeric>   // for std::iota
-#include </home/users/sdi2100133/project1/include/main.hpp>
+#include "main.hpp"
 
 // Function to calculate the medoid of the graph
 int findMedoid(Graph& graph) {

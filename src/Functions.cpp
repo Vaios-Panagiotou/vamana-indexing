@@ -4,10 +4,10 @@
 #include <cmath> // For sqrt function
 #include <cstdlib> // For srand and rand
 #include <ctime>   // For time
-#include </home/users/sdi2100133/project1/include/main.hpp>
+#include "main.hpp"
 using namespace std;
 
-float euclideanDistance(const vector<float>& a, const vector<float>& b) {
+float euclideanDistance(const vector<float>& a, const vector<float>& b) {// Function to calculate the Euclidean distance between two vectors
     float sum = 0.0;
     for (size_t i = 0; i < a.size(); ++i) {
         sum += pow(a[i] - b[i], 2); // Sum of squared differences
@@ -37,7 +37,7 @@ void precomputeQueryDistances(Graph& graph, const vector<vector<float>>& query_v
     cout << "Query distances precomputed successfully." << endl;
 }
 
-vector<int> Ran_permutation(int n) {
+vector<int> Ran_permutation(int n) {// Function to generate a random permutation of numbers from 0 to n-1
     vector<int> Nums;
     
     // Populating the vector with in-order numbers 

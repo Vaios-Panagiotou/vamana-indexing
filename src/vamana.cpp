@@ -3,13 +3,10 @@
 #include <vector>
 #include <algorithm> // for std::max_element, etc.
 #include <numeric>   // for std::iota
-#include </home/users/sdi2100133/project1/include/main.hpp>
-
-// #include </home/users/sdi2100172/pro/project1/include/main.hpp>
+#include "main.hpp"
 #include <set>
 #include <time.h>  // For time function
 #include <stdio.h>
-#include <omp.h>  // OpenMP for parallelization
 #include <limits>  // For std::numeric_limits
 // Main Vamana Indexing Algorithm Implementation
 void VamanaIndexing(Graph &graph, int L, int R, float alpha,int s) {

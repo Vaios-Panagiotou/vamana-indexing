@@ -10,7 +10,7 @@
 
 
 
-void test_euclideanDistance() {
+void test_euclideanDistance() {// Unit Test for euclideanDistance
     vector<float> a = {1.0, 2.0, 3.0};
     vector<float> b = {4.0, 5.0, 6.0};
     float result = euclideanDistance(a, b);
@@ -32,7 +32,7 @@ void test_euclideanDistance() {
     TEST_CHECK(fabs(result - 5.0) < 1e-6);
 }
 
-void test_Ran_permutation() {
+void test_Ran_permutation() {// Unit Test for Ran_permutation
     int n = 10;
     vector<int> result = Ran_permutation(n);
 
@@ -48,7 +48,7 @@ void test_Ran_permutation() {
 }
 
 
-void setup_dummy_graph(Graph &graph) {
+void setup_dummy_graph(Graph &graph) {// Helper function to set up a dummy graph
     graph.nodes_array.resize(3);
     graph.nodes_array[0].point = {0.0, 0.0};
     graph.nodes_array[1].point = {1.0, 1.0};
@@ -112,7 +112,6 @@ void test_RobustPrune(void) {
     TEST_CHECK(graph.nodes_array[p].edges.size() <= static_cast<size_t>(R));
     TEST_CHECK(graph.nodes_array[p].edges.count(1) || graph.nodes_array[p].edges.count(2));
 }
-//Might SEGFAULT if medoid is hardcoded in VamanaIndexing`
 
 
 void test_VamanaIndexing() {

@@ -16,7 +16,6 @@ using namespace std;
 
 
 // Function to read all vectors from the fvecs file
-// Function to read all vectors from the fvecs file
 vector<vector<float>> fvecs_read(const string& filename) {
     ifstream file(filename, ios::binary);
 
@@ -131,9 +130,17 @@ Graph random_vamana(vector<vector<float>> vectors, int R) {
 
 
 void testVamanaIndexing(int R, int L, float alpha, int k) {
+
+
+    /////////////////////////////       CHANGE THOSE FILE PATHS TO YOUR LIKING      //////////////////////////////////////////////////
     string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
     string queryFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
     string groundTruthFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
+
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+
     // Read the vectors from the files
     
     cout << "===== Starting Vamana Indexing Test =====" << endl;
@@ -151,7 +158,7 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
     vector<vector<int>> ground_truth = ivecs_read(groundTruthFile);
     cout << "[INFO] Number of ground truth entries: " << ground_truth.size() << endl;
 
-    // Create a random Vamana graph with R = 20
+    // Create a random Vamana graph 
 
     cout << "\n[INFO] Creating random Vamana graph with R = " << R << " ..." << endl;
     
@@ -219,17 +226,17 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
 
 int main() {
     //CHANGE THE VALUES TO YOUR LIKING 
-    int R=25;
+    int R=25;//Number of edges for each node
     int L=200;
-    float alpha=1.2;
-    int K=100;
+    float alpha=1.2;//Alpha should be greater than 1
+    int K=100;//Number of nearest neighbors to find
 
 
-    if (L < K){
+    if (L < K){//L should be greater than K
         cout << "L should be greater than K" << endl;
         return 1;
     }
-    if (alpha < 1){
+    if (alpha < 1){//Alpha should be greater than 1
         cout << "Alpha should be greater than 1" << endl;
         return 1;
     }
@@ -240,6 +247,6 @@ int main() {
 
 
 
-    testVamanaIndexing(R,L,alpha,K);
+    testVamanaIndexing(R,L,alpha,K);//Test the Vamana Indexing
     return 0;
 }
