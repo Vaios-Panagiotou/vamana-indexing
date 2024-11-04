@@ -1,4 +1,3 @@
-
 #include "acutest.hpp"
 #include "main.hpp"
 #include <iostream>
@@ -8,31 +7,37 @@
 #include <set>
 #include <fstream>
 
-
-
-void test_euclideanDistance() {// Unit Test for euclideanDistance
+// Unit Test for euclideanDistance
+void test_euclideanDistance() {
+    // Standard test with positive coordinates
     vector<float> a = {1.0, 2.0, 3.0};
     vector<float> b = {4.0, 5.0, 6.0};
     float result = euclideanDistance(a, b);
     TEST_CHECK(fabs(result - 5.196152) < 1e-6);
 
+    // Test with zero distances
     a = {0.0, 0.0, 0.0};
     b = {0.0, 0.0, 0.0};
     result = euclideanDistance(a, b);
     TEST_CHECK(fabs(result - 0.0) < 1e-6);
 
+    // Test with one-dimensional distance
     a = {1.0, 0.0, 0.0};
     b = {0.0, 1.0, 0.0};
     result = euclideanDistance(a, b);
     TEST_CHECK(fabs(result - sqrt(2.0)) < 1e-6);
 
+    // Test with smaller dimensions
     a = {1.0, 2.0};
     b = {4.0, 6.0};
     result = euclideanDistance(a, b);
     TEST_CHECK(fabs(result - 5.0) < 1e-6);
+
+
 }
 
-void test_Ran_permutation() {// Unit Test for Ran_permutation
+// Unit Test for Ran_permutation
+void test_Ran_permutation() {
     int n = 10;
     vector<int> result = Ran_permutation(n);
 
@@ -45,10 +50,20 @@ void test_Ran_permutation() {// Unit Test for Ran_permutation
     for (int i = 0; i < n; ++i) {
         TEST_CHECK(unique_elements.find(i) != unique_elements.end());
     }
+
+    // Check if permutation has at least one shuffled element
+    bool is_shuffled = false;
+    for (int i = 0; i < n; ++i) {
+        if (result[i] != i) {
+            is_shuffled = true;
+            break;
+        }
+    }
+    TEST_CHECK(is_shuffled);
 }
 
-
-void setup_dummy_graph(Graph &graph) {// Helper function to set up a dummy graph
+// Helper function to set up a dummy graph
+void setup_dummy_graph(Graph &graph) {
     graph.nodes_array.resize(3);
     graph.nodes_array[0].point = {0.0, 0.0};
     graph.nodes_array[1].point = {1.0, 1.0};
@@ -56,22 +71,21 @@ void setup_dummy_graph(Graph &graph) {// Helper function to set up a dummy graph
     graph.nodes_array[0].edges = {1, 2};
     graph.nodes_array[1].edges = {0};
     graph.nodes_array[2].edges = {0};
-        // Set up a dummy distance matrix
+
+    // Set up a dummy distance matrix
     graph.distance_matrix = {{0.0, 1.414, 2.828},
                              {1.414, 0.0, 1.414},
                              {2.828, 1.414, 0.0}};
-
-
 }
 
+// Unit Test for GreedySearch
 void test_GreedySearch() {
-    // Create a simple graph
     int num_nodes = 3;
     int out_degree = 2;
     int dimension = 2;
     Graph graph(num_nodes, out_degree, dimension);
     setup_dummy_graph(graph);
-    
+
     // Query point
     int xq = 1;  // Index of the query node in the distance matrix
 
@@ -81,16 +95,21 @@ void test_GreedySearch() {
     int medoid = findMedoid(graph);
 
     // Expected result
-    vector<int> expected_result = {1, 0};  // Adjust expected result based on dummy data
+    vector<int> expected_result = {1, 0};  // Adjusted for dummy data
     set<int> expected_visited = {0, 1, 2};
 
-    // Run GreedySearch with isQuery set to false (use distance_matrix for base vectors)
+    // Run GreedySearch with isQuery set to false (using base distance_matrix)
     auto [result, visited] = GreedySearch(graph, xq, k, L, medoid, false);
 
-    // Check results for base vector distances
+    // Check results
     TEST_CHECK(result == expected_result);
     TEST_CHECK(visited == expected_visited);
 
+    // Verify behavior with a higher L value
+    L = 10;
+    auto [result_large_L, visited_large_L] = GreedySearch(graph, xq, k, L, medoid, false);
+    TEST_CHECK(result_large_L == expected_result);
+    TEST_CHECK(visited_large_L == expected_visited);
 }
 
 // Unit Test for RobustPrune
@@ -101,19 +120,19 @@ void test_RobustPrune(void) {
     Graph graph(num_nodes, out_degree, dimension);
     setup_dummy_graph(graph);
 
-    int p = 0;  // Node to prune
+    int p = 0;
     float alpha = 1.2;
     int R = 2;
-    std::set<int> V = {1, 2};  // Visited set
+    std::set<int> V = {1, 2};
 
     RobustPrune(graph, p, V, alpha, R);
-    
-    // Test the expected size of pruned edges and the presence of some edges
+
+    // Check if pruning maintains edge limits
     TEST_CHECK(graph.nodes_array[p].edges.size() <= static_cast<size_t>(R));
     TEST_CHECK(graph.nodes_array[p].edges.count(1) || graph.nodes_array[p].edges.count(2));
 }
 
-
+// Unit Test for VamanaIndexing
 void test_VamanaIndexing() {
     int num_nodes = 3;
     int out_degree = 2;
@@ -125,15 +144,17 @@ void test_VamanaIndexing() {
     int R = 2;
     float alpha = 1.2;
     int medoid = findMedoid(graph);
-    VamanaIndexing(graph, L, R, alpha,medoid);
+    VamanaIndexing(graph, L, R, alpha, medoid);
 
     // Check if the graph has been indexed correctly
     for (int i = 0; i < num_nodes; ++i) {
         TEST_CHECK(graph.nodes_array[i].edges.size() <= static_cast<size_t>(R));
     }
 
-
-
+    // Check if each node has at least one neighbor
+    for (int i = 0; i < num_nodes; ++i) {
+        TEST_CHECK(!graph.nodes_array[i].edges.empty());
+    }
 }
 
 TEST_LIST = {
@@ -144,6 +165,3 @@ TEST_LIST = {
     {"test_VamanaIndexing", test_VamanaIndexing},
     {NULL, NULL}
 };
-
-
-
