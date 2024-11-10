@@ -1,5 +1,5 @@
 
-![example workflow](https://github.com/<alphawastaken>/<project1>/actions/workflows/<build>.yml/badge.svg)
+![example workflow](https://github.com/alphawastaken/project1/actions/workflows/build.yml/badge.svg)
 
 project 1 by 
 Βαιος Παναγιωτου sdi2100133 
