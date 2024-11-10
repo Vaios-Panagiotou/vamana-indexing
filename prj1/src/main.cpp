@@ -9,11 +9,18 @@
 #include <stdio.h>
 #include <limits>  // For std::numeric_limits
 #include <cmath>   // For log function
-
+#include <unistd.h>
+#include <limits.h>
+#include <filesystem>
+namespace fs = std::filesystem;
 
 using namespace std;
 
-
+fs::path getExecutableDir() {
+    // Get the path of the running executable
+    fs::path exePath = fs::current_path();
+    return exePath;
+}
 
 // Function to read all vectors from the fvecs file
 vector<vector<float>> fvecs_read(const string& filename) {
@@ -133,9 +140,11 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
 
 
     /////////////////////////////       CHANGE THOSE FILE PATHS TO YOUR LIKING      //////////////////////////////////////////////////
-    string inputFile = "prj1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
-    string queryFile = "prj1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
-    string groundTruthFile = "prj1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
+    fs::path base_dir = getExecutableDir() / "data/siftsmall"; // Adjust based on where you expect files
+
+    fs::path inputFile = base_dir / "siftsmall_base.fvecs";
+    fs::path queryFile = base_dir / "siftsmall_query.fvecs";
+    fs::path groundTruthFile = base_dir / "siftsmall_groundtruth.ivecs";
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -231,7 +240,12 @@ int main() {
     float alpha = 1.2;  // Alpha value for RobustPrune
     int K = 100;  // Number of nearest neighbors to find
 
-
+    char cwd[PATH_MAX];
+    if (getcwd(cwd, sizeof(cwd)) != NULL) {
+        cout << "[INFO] Current working directory: " << cwd << endl;
+    } else {
+        perror("getcwd() error");
+    }
 
     if (L < K){//L should be greater than K
         cout << "L should be greater than K" << endl;
