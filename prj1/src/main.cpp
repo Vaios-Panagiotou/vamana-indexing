@@ -12,6 +12,7 @@
 #include <unistd.h>
 #include <limits.h>
 #include <filesystem>
+#include "json.hpp"
 namespace fs = std::filesystem;
 
 using namespace std;
@@ -235,10 +236,21 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
 
 int main() {
     // Read configuration from JSON file
-    int R = 25;  // Number of edges per node
-    int L = 200;  // Number of nodes to keep in L
-    float alpha = 1.2;  // Alpha value for RobustPrune
-    int K = 100;  // Number of nearest neighbors to find
+    fs::path configFilePath = getExecutableDir() / "config.json";
+    ifstream configFile(configFilePath);
+    if (!configFile.is_open()) {
+        cerr << "I/O error: Unable to open the configuration file " << configFilePath << endl;
+        return 1;
+    }
+
+    nlohmann::json config;
+    configFile >> config;
+    configFile.close();
+
+    int R = config["R"];
+    int L = config["L"];
+    float alpha = config["alpha"];
+    int K = config["K"];
 
     char cwd[PATH_MAX];
     if (getcwd(cwd, sizeof(cwd)) != NULL) {
