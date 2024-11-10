@@ -133,9 +133,9 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
 
 
     /////////////////////////////       CHANGE THOSE FILE PATHS TO YOUR LIKING      //////////////////////////////////////////////////
-    string inputFile = "project1/prj1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
-    string queryFile = "project1/prj1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
-    string groundTruthFile = "project1/prj1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
+    string inputFile = "prj1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
+    string queryFile = "prj1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
+    string groundTruthFile = "prj1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
