@@ -12,7 +12,7 @@ jobs:
 
     - name: make run
       run: |
-        ls -la src/
+        ls -la prj1/src
         make -f prj1/Makefile run CFLAGS=-fPIC
 
     - name: make valgrind
