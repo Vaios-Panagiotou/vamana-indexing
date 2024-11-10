@@ -26,7 +26,7 @@ $(TARGET): $(SRC)
 
 # Run main executable
 run: $(TARGET)
-	valgrind ./$(TARGET)
+	./$(TARGET)
 	
 
 
