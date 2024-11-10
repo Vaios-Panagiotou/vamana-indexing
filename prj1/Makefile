@@ -27,7 +27,6 @@ $(TARGET): $(SRC)
 # Run main executable
 run: $(TARGET)
 	./$(TARGET)
-	valgrind ./$(TARGET)
 	
 
 # Build test executable, including all necessary source files
