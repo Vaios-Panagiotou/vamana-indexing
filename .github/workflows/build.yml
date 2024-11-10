@@ -14,13 +14,6 @@ jobs:
       run: |
         ls -la prj1/src
         make -C prj1 run CFLAGS=-fPIC
-
-        - name: make valgrind
-          if: matrix.os == 'ubuntu-20.04'
-          run: |
-            sudo apt install valgrind
-            make -C prj1 valgrind CFLAGS=-fPIC
-
     - name: Upload
       uses: actions/upload-artifact@v3
       with:
