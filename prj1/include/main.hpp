@@ -7,7 +7,7 @@ using namespace std;
 #define MAIN_HPP
 
 
-
+    
 
 struct Node {
     vector<float> point;  // Point in the dataset, represented as a vector of floats

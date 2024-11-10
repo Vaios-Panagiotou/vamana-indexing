@@ -133,9 +133,9 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
 
 
     /////////////////////////////       CHANGE THOSE FILE PATHS TO YOUR LIKING      //////////////////////////////////////////////////
-    string inputFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
-    string queryFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
-    string groundTruthFile = "/home/users/sdi2100133/project1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
+    string inputFile = "/prj1/data/siftsmall/siftsmall_base.fvecs";  // Path to the .fvecs file
+    string queryFile = "/prj1/data/siftsmall/siftsmall_query.fvecs";  // Path to the .fvecs file
+    string groundTruthFile = "/prj1/data/siftsmall/siftsmall_groundtruth.ivecs";  // Path to the .ivecs file
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -225,11 +225,12 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
 }
 
 int main() {
-    //CHANGE THE VALUES TO YOUR LIKING 
-    int R=25;//Number of edges for each node
-    int L=200;
-    float alpha=1.2;//Alpha should be greater than 1
-    int K=100;//Number of nearest neighbors to find
+    // Read configuration from JSON file
+    int R = 25;  // Number of edges per node
+    int L = 200;  // Number of nodes to keep in L
+    float alpha = 1.2;  // Alpha value for RobustPrune
+    int K = 100;  // Number of nearest neighbors to find
+
 
 
     if (L < K){//L should be greater than K

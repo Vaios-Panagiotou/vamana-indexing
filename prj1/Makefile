@@ -31,7 +31,7 @@ run: $(TARGET)
 # Build test executable, including all necessary source files
 test: $(TEST_SRC) $(filter-out src/main.cpp, $(SRC))
 	$(CXX) $(CXXFLAGS) -o test $(TEST_SRC) $(filter-out src/main.cpp, $(SRC))
-	./test
+	valgrind ./test
 
 # Clean up executables
 clean:
