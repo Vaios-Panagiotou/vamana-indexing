@@ -40,14 +40,7 @@ void FilteredRobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R) {
                 // Check filter condition (Fp ∩ Fp* ≠ ∅)
                 if (graph.filters[p].empty() || graph.filters[candidate].empty()) continue;
                 
-                bool filter_match = false;
-                for (int filter : graph.filters[p]) {
-                    if (graph.filters[candidate].count(filter) > 0) {
-                        filter_match = true;
-                        break;
-                    }
-                }
-                if (!filter_match) continue;
+                if(graph.filters[p]!=graph.filters[candidate]) continue;
 
                 // Check alpha distance condition for removal
                 float dis_p_candidate = graph.distance_matrix[p][candidate];

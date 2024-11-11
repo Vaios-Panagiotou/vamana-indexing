@@ -13,7 +13,7 @@ using namespace std;
 struct Node {
     vector<float> point;  // Point in the dataset
     set<int> edges;       // Outgoing edges (neighbors)
-    set<int> filters;     // Associated filters (labels)
+    int filter;           // Associated filter (label)
 };
 
 struct Graph {
@@ -23,7 +23,8 @@ struct Graph {
     int dimension;  // Dimension of the points (vector size)
     vector<vector<float>> distance_matrix;  // Matrix to store pairwise distances between nodes
     vector<vector<float>> query_distance_matrix;  // Matrix to store distances from each node to each query
-    
+    unordered_map<int, vector<int>> filters_to_points;  // Map from filters to points
+
     // Constructor to initialize the graph
     Graph(int num_nodes, int out_degree, int dim) 
         : R(out_degree), number_of_nodes(num_nodes), dimension(dim) {

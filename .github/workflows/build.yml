@@ -14,6 +14,7 @@ jobs:
       run: |
         ls -la prj1/src
         make -C prj1 run CFLAGS=-fPIC
+        
     - name: Upload
       uses: actions/upload-artifact@v3
       with:

@@ -6,7 +6,7 @@
 using namespace std;
 
 // Function to find the medoid for each filter
-unordered_map<int, int> FindMedoid(Graph& graph, const unordered_map<int, vector<int>>& filters_to_points, int sample_size) {
+unordered_map<int, int> FindMedoid(Graph& graph, int sample_size) {
     unordered_map<int, int> M; // Map to store medoid for each filter
     unordered_map<int, int> T; // Counter map for each point
 
@@ -15,8 +15,11 @@ unordered_map<int, int> FindMedoid(Graph& graph, const unordered_map<int, vector
         T[i] = 0;
     }
 
+    // Build the filters_to_points map
+    buildFiltersToPoints(graph);
+
     // Loop over each filter
-    for (const auto& filter_entry : filters_to_points) {        
+    for (const auto& filter_entry : graph.filters_to_points) {        
         int filter = filter_entry.first;
         const vector<int>& points = filter_entry.second;
 

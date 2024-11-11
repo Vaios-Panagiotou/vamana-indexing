@@ -20,23 +20,19 @@ float euclideanDistance(const vector<float>& a, const vector<float>& b) {// Func
 }
 
 
-// // Function to build the filters_to_points map
-// unordered_map<int, vector<int>> buildFiltersToPoints(const Graph& graph) {
-//     unordered_map<int, vector<int>> filters_to_points;
+void buildFiltersToPoints(Graph& graph) {
+    // Clear the existing map to avoid appending to old data
+    graph.filters_to_points.clear();
 
-//     // Iterate over each node in the graph
-//     for (int i = 0; i < graph.number_of_nodes; ++i) {
-//         const Node& node = graph.nodes_array[i];
-//         const set<int>& filters = node.filters;
+    // Iterate over each node in the graph
+    for (int i = 0; i < graph.number_of_nodes; ++i) {
+        const Node& node = graph.nodes_array[i];
+        int filter = node.filter;
 
-//         // Add the node to each filter's list in the map
-//         for (int filter : filters) {
-//             filters_to_points[filter].push_back(i);
-//         }
-//     }
-
-//     return filters_to_points;
-// }
+        // Add the node to the filter's list in the map
+        graph.filters_to_points[filter].push_back(i);
+    }
+}
 
 void ReadBin(const std::string& filepath, uint32_t num_dimensions, std::vector<std::vector<float>>& data) {
     std::ifstream infile(filepath, std::ios::binary);
@@ -57,4 +53,21 @@ void ReadBin(const std::string& filepath, uint32_t num_dimensions, std::vector<s
     }
 
     infile.close();
+}
+
+vector<int> Ran_permutation(int n) {// Function to generate a random permutation of numbers from 0 to n-1
+    vector<int> Nums;
+    
+    // Populating the vector with in-order numbers 
+    for (int i = 0; i < n; i++) { 
+        Nums.push_back(i);
+    }
+
+    // Seed the random number generator with the current time
+    srand(static_cast<unsigned int>(time(nullptr)));
+
+    // Shuffle the vector into a random order
+    random_shuffle(Nums.begin(), Nums.end());
+
+    return Nums; // Return the vector with the random order numbers
 }
