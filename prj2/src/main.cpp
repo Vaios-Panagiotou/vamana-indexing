@@ -5,10 +5,11 @@
 #include <cstdint>
 #include <iomanip>
 #include <fstream>
-#include "/home/users/sdi2100133/project1/prj2/include/main.hpp"
 #include <vector>
 #include <cmath>
+#include "main.hpp"
 #include <algorithm>
+
 using namespace std;
 
 void convertGroundTruthBinaryToText(const std::string& binaryFilename, const std::string& textFilename) {
@@ -148,7 +149,7 @@ float EuclideanDistance(const vector<float>& a, const vector<float>& b) {
 
 void GetGroundTruth(const vector<vector<float>>& nodes, const vector<vector<float>>& queries, vector<vector<uint32_t>>& gt, int k = 100) {
     gt.resize(queries.size());
-
+    cout << "queries  size: " << queries.size() << endl;
     for (size_t i = 0; i < queries.size(); i++) {
         vector<pair<float, uint32_t>> distances;
 
@@ -219,5 +220,25 @@ int main() {
     convertBinaryToText("gt-data.bin", "/home/users/sdi2100133/project1/prj2/data/dummy-data.txt", num_data_dimensions);
     convertGroundTruthBinaryToText("/home/users/sdi2100133/project1/prj2/data/gt-data.bin", "/home/users/sdi2100133/project1/prj2/src/gt.txt");
     printDummyData("/home/users/sdi2100133/project1/prj2/data/dummy-data.txt", 100);
+
+
+    Graph graph(10000,10,100);
+    // Populate the graph with the values from the binary file
+    for (int i = 0; i < nodes.size(); ++i) {
+        graph.nodes_array[i].point = nodes[i];
+        graph.nodes_array[i].filter = static_cast<int>(nodes[i][0]); // Assuming the first element is the filter
+    }
+    // Build the filters_to_points map
+    int sample_size = 1; // Example sample size
+    unordered_map<int, int> medoids = FindMedoid(graph, sample_size);
+
+    for (auto &element:graph.filters_to_points) {
+        cout << "Filter: " << element.first << ", Points: ";
+        for (auto &point:element.second) {
+            cout << point << " ";
+        }
+        cout << endl;
+    }
+
     return 0;
 }

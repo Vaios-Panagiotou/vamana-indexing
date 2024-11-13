@@ -9,6 +9,8 @@ TARGET = main
 # Source files
 SRC = src/main.cpp \
 	src/Functions.cpp \
+	src/medoid.cpp\
+	
  
 
 # Test file

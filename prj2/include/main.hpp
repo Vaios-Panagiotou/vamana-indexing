@@ -36,6 +36,7 @@ struct Graph {
 
                             /* Calls for the functions */
 void buildFiltersToPoints(Graph& graph);  // Function to build the filters_to_points map
+unordered_map<int, int> FindMedoid(Graph& graph, int sample_size);
 void ReadBin(const std::string& filepath, uint32_t num_dimensions, std::vector<std::vector<float>>& data);  // Function to read binary data
 float euclideanDistance(const vector<float>& a, const vector<float>& b);  
 #endif // MAIN_HPP

@@ -9,6 +9,7 @@
 #include <vector>
 #include <unordered_map>
 #include <cstdint>
+#include "main.hpp"
 using namespace std;
 
 float euclideanDistance(const vector<float>& a, const vector<float>& b) {// Function to calculate the Euclidean distance between two vectors
