@@ -45,9 +45,11 @@ pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int
 
         // Check if p_star has any neighbors
         if (graph.nodes_array[p_star].edges.empty()) {
+            cout << "No edges" << endl;
             continue;
         }
-        
+        cout << "Got out of the loop" << endl;
+
 
         // Add neighbors of p_star to L_set and to L_set_euclidean
         for (int neighbor : graph.nodes_array[p_star].edges) {
@@ -90,5 +92,6 @@ pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int
     if (bla == 0) {
         return {result, L_set};
     }
+    cout << "Returning result" << endl;
     return {result, V};
 }

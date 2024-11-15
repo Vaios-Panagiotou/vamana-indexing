@@ -329,6 +329,11 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
         unordered_map<int, int> medoids = FindMedoid(graph,100);  // Sample size is set to 100, adjust as necessary
         int medoid = medoids[query_filter];
         std::cout << "[INFO] Processing query " << query_id << std::endl;
+        cout << "Filter " << query_filter << endl;
+
+        if (query_filter == -1 || query_filter == 0){
+            continue;
+        }
 
         auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoid, query_filter , 1);
 
