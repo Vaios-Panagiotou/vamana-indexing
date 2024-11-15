@@ -10,6 +10,8 @@
 #include <unordered_map>
 #include <cstdint>
 #include "main.hpp"
+#include <stdexcept>
+
 using namespace std;
 
 float euclideanDistance(const vector<float>& a, const vector<float>& b) {// Function to calculate the Euclidean distance between two vectors
@@ -55,6 +57,80 @@ void ReadBin(const std::string& filepath, uint32_t num_dimensions, std::vector<s
 
     infile.close();
 }
+
+
+
+void ReadQueryBin(const std::string& filepath, uint32_t num_dimensions, std::vector<std::vector<float>>& data) {
+    std::ifstream infile(filepath, std::ios::binary);
+    if (!infile) {
+        throw std::runtime_error("Could not open file: " + filepath);
+    }
+
+    // Read the number of queries
+    uint32_t num_queries;
+    infile.read(reinterpret_cast<char*>(&num_queries), sizeof(num_queries));
+
+    // Define the size of each query in bytes (104 floats)
+    const uint32_t query_size = 104 * sizeof(float);
+
+    // Temporary buffer for a single query
+    std::vector<float> query_buffer(104);
+
+    // Iterate over each query
+    for (uint32_t i = 0; i < num_queries; ++i) {
+        // Read the query into the buffer
+        infile.read(reinterpret_cast<char*>(query_buffer.data()), query_size);
+
+        // Check the query type (first element in the buffer)
+        float query_type = query_buffer[0];
+        if (query_type == 0 || query_type == 1) {
+            // Store the full query vector if query_type is 0 or 1
+            data.push_back(query_buffer);
+
+            // Optional: Print the first 2 queries that match the type
+            if (data.size() <= 2) {
+                std::cout << "All values of Query " << i + 1 << ": ";
+                for (const auto& value : query_buffer) {
+                    std::cout << value << " ";
+                }
+                std::cout << std::endl;
+            }
+        }
+        // If query_type is not 0 or 1, skip storing this query
+    }
+
+    infile.close();
+}
+
+void ReadGroundTruthBin(const std::string& filepath, std::vector<std::vector<int>>& ground_truth) {
+    std::ifstream infile(filepath, std::ios::binary);
+    if (!infile) {
+        throw std::runtime_error("Could not open ground truth file: " + filepath);
+    }
+
+    // Read the number of queries
+    uint32_t num_queries;
+    infile.read(reinterpret_cast<char*>(&num_queries), sizeof(num_queries));
+
+    // Resize the ground truth container to hold all query results
+    ground_truth.resize(num_queries);
+
+    // Temporary buffer to hold the indices of nearest neighbors
+    uint32_t num_neighbors;
+
+    for (uint32_t i = 0; i < num_queries; ++i) {
+        infile.read(reinterpret_cast<char*>(&num_neighbors), sizeof(num_neighbors));
+
+        // Resize the vector to hold the indices for the current query
+        ground_truth[i].resize(num_neighbors);
+
+        // Read each index into the vector
+        infile.read(reinterpret_cast<char*>(ground_truth[i].data()), num_neighbors * sizeof(int));
+    }
+
+    infile.close();
+}
+
 
 vector<int> Ran_permutation(int n) {// Function to generate a random permutation of numbers from 0 to n-1
     vector<int> Nums;

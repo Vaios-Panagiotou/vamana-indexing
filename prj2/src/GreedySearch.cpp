@@ -2,24 +2,24 @@
 #include <fstream>
 #include <vector>
 #include <set>
-#include <set>
 #include <algorithm> // for std::max_element, etc.
 #include "main.hpp"
 
 using namespace std;
 
-pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int filter, int medoid) {
+pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int k, int L, int medoid, int filter ) {
     set<int> L_set = {medoid};  // Start with the initial node
     set<int> V;                  // Set to store visited nodes
     vector<int> result;          // To store the k nearest neighbors
     set<pair<int, float>> L_set_euclidean = {{medoid, 0.0}};  // To store the distances of nodes in L_set
     set<int> L_V = {medoid};     // Stores nodes in L_set not yet in V
     
-    for (const auto& node : graph.nodes_array) {
+    for (size_t i = 0; i < graph.nodes_array.size(); ++i) {
+        const auto& node = graph.nodes_array[i];
         if (node.filter == filter) {
-            L_set.insert(node.id);
-            float distance = EuclideanDistance(graph.query_nodes_array[node.id], graph.query_nodes_array[xq]);
-            L_set_euclidean.insert({node.id, distance});
+            L_set.insert(i);
+            float distance = euclideanDistance(graph.nodes_array[i].point, graph.nodes_array[xq].point);
+            L_set_euclidean.insert({i, distance});
         }
     }
 
@@ -31,7 +31,7 @@ pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int 
 
         // Find the closest node in L_V to the query point
         for (int p : L_V) {
-            dis = EuclideanDistance(graph.query_nodes_array[p], graph.query_nodes_array[xq]);
+            dis = euclideanDistance(graph.nodes_array[p].point, graph.nodes_array[xq].point);
             if (dis < min_distance) {
                 min_distance = dis;
                 p_star = p;
@@ -41,11 +41,16 @@ pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int 
         // Mark p_star as visited and add it to V
         V.insert(p_star);
 
+        // Check if p_star has any neighbors
+        if (graph.nodes_array[p_star].edges.empty()) {
+            continue;
+        }
+
         // Add neighbors of p_star to L_set and to L_set_euclidean
         for (int neighbor : graph.nodes_array[p_star].edges) {
-            if (V.find(neighbor) == V.end()&&graph.nodes_array[neighbor].filter == filter) {
+            if (V.find(neighbor) == V.end() && graph.nodes_array[neighbor].filter == filter) {
                 L_set.insert(neighbor);
-                float distance = EuclideanDistance(graph.query_nodes_array[neighbor], graph.query_nodes_array[xq]);
+                float distance = euclideanDistance(graph.nodes_array[neighbor].point, graph.nodes_array[xq].point);
                 L_set_euclidean.insert({neighbor, distance});
             }
         }

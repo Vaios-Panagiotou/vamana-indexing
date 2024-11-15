@@ -28,7 +28,7 @@ unordered_map<int, int> FindMedoid(Graph& graph, int sample_size) {
 
         // Step 3: Randomly sample 'sample_size' points from points associated with this filter
         vector<int> R_f;
-        for (int i = 0; i < sample_size && i < points.size(); ++i) {
+        for (size_t i = 0; i < static_cast<size_t>(sample_size) && i < points.size(); ++i) {
             int random_index = rand() % points.size();
             R_f.push_back(points[random_index]);
         }

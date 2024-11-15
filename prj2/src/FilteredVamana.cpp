@@ -21,15 +21,15 @@ void FilteredVamanaIndexing(Graph& graph, float alpha, int L, int R) {
     // Main loop
     for (int i = 0; i < num_nodes; ++i) {
         int node = perm[i];
-        int filter = graph.nodes_array[node].filters; // Access the filter directly
+        int filter = graph.nodes_array[node].filter; // Access the filter directly
         int medoid = medoids[filter];  // Get the medoid for the filter of this node
 
         // Define S_Fx as the set containing the medoid of this node's filter
-        set<int> S_Fx = { medoid };
+        int S_Fx = medoid ;
 
         // Perform filtered greedy search using the filter's medoid
-        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, node, K, L, S_Fx, filter);
-
+        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, node, 0, L, S_Fx, filter);
+        cout << "Filtered Greedy Search for node " << i << " completed." << endl;
         // Create a set of visited nodes V
         set<int> V = visited_nodes;
 
@@ -42,7 +42,7 @@ void FilteredVamanaIndexing(Graph& graph, float alpha, int L, int R) {
             graph.nodes_array[j].edges.insert(node);
 
             // Check if the out-degree of j exceeds R, and prune if necessary
-            if (graph.nodes_array[j].edges.size() > R) {
+            if (graph.nodes_array[j].edges.size() > static_cast<size_t>(R)) {
                 set<int> neighborsOfJ = graph.nodes_array[j].edges;
 
                 // Prune neighbors of j to maintain degree constraint

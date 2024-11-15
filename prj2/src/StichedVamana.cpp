@@ -12,42 +12,58 @@ using namespace std;
 void StitchedVamanaIndexing(Graph& graph, float alpha, int L_small, int R_small, int R_stitched) {
     int num_nodes = graph.number_of_nodes;
     
-    // Step 1: Initialize an empty graph G
-    Graph G;    
+    // Step 1: Initialize an empty MultiGraph
+    MultiGraph multiGraph(0, 0, 0, graph.dimension);  // Start with no subgraphs
 
     // Step 2: Get label sets and partition points by filter labels
     unordered_map<int, vector<int>> label_sets; // Map filter label to nodes
     for (int i = 0; i < num_nodes; ++i) {
-        int filter = graph.nodes_array[i].filters; // Assume each node has a `filters` attribute
+        int filter = graph.nodes_array[i].filter; // Assume each node has a `filter` attribute
         label_sets[filter].push_back(i);
     }
 
     // Step 3: For each filter label f, create a Vamana subgraph
     for (const auto& [filter, nodes] : label_sets) {
         // Create a filtered subgraph for the nodes in this label set
-        Graph subgraph;
+        Graph subgraph(nodes.size(), R_small, graph.dimension);
         for (int node : nodes) {
-            subgraph.add_node(graph.nodes_array[node]); // Copy nodes into subgraph
+            subgraph.nodes_array[node] = graph.nodes_array[node]; // Copy nodes into subgraph
         }
 
         // Run Vamana on the subset (with smaller L and R)
         Vamana(subgraph, alpha, R_small, L_small); // Define `Vamana` to build the subgraph
 
-        // Merge subgraph back into the main graph `graph`
-        for (int node : nodes) {
-            for (int neighbor : subgraph.nodes_array[node].edges) {
-                graph.nodes_array[node].edges.insert(neighbor); // Add edges from subgraph
-            }
-        }
+        // Add the subgraph to the MultiGraph
+        multiGraph.addSubgraph(nodes.size(), R_small, graph.dimension);
+        multiGraph.subgraphs.back() = subgraph; // Assign the created subgraph to the last element
     }
 
     // Step 4: Stitch subgraphs together with FilteredRobustPrune for each node in V
     for (int v = 0; v < num_nodes; ++v) {
+        // Collect neighbors from all subgraphs
+        set<int> neighbors;
+        for (const auto& subgraph : multiGraph.subgraphs) {
+            int node = v; // Assuming node indices are consistent across subgraphs
+            if (node < subgraph.number_of_nodes) {
+                neighbors.insert(subgraph.nodes_array[node].edges.begin(), subgraph.nodes_array[node].edges.end());
+            }
+        }
+
         // Run FilteredRobustPrune with the stitched R_stitched parameter
-        set<int> neighbors = graph.nodes_array[v].edges;
         FilteredRobustPrune(graph, v, neighbors, alpha, R_stitched);
 
         // Update the pruned neighbors in the graph
         graph.nodes_array[v].edges = neighbors;
     }
 }
+
+
+    // // Step 4: Merge subgraphs back into the main graph `graph`
+    // for (const auto& subgraph : multiGraph.subgraphs) {
+    //     for (int i = 0; i < subgraph.number_of_nodes; ++i) {
+    //         int node = subgraph.nodes_array[i].filter; // Assuming filter is used as an identifier
+    //         for (int neighbor : subgraph.nodes_array[i].edges) {
+    //             graph.nodes_array[node].edges.insert(neighbor); // Add edges from subgraph
+    //         }
+    //     }
+    // }

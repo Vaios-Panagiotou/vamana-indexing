@@ -27,7 +27,7 @@ void FilteredRobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R) {
             }
         }
 
-        N_out_p.insert(p_star); // Add closest node to N_out_p
+        N_out_p.insert(p_star); // Add closest node to N_out_p  
 
         // Step 4: Stop if out-neighbors of p reach limit R
         if (static_cast<int>(N_out_p.size()) == R) break;
@@ -38,13 +38,13 @@ void FilteredRobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R) {
         for (int candidate : V) {
             if (candidate != p_star) {
                 // Check filter condition (Fp ∩ Fp* ≠ ∅)
-                if (graph.filters[p].empty() || graph.filters[candidate].empty()) continue;
+                if (graph.nodes_array[p].filter == -1 || graph.nodes_array[candidate].filter == -1) continue;
                 
-                if(graph.filters[p]!=graph.filters[candidate]) continue;
+                if (graph.nodes_array[p].filter != graph.nodes_array[candidate].filter) continue;
 
                 // Check alpha distance condition for removal
-                float dis_p_candidate = graph.distance_matrix[p][candidate];
-                float dis_p_star_candidate = graph.distance_matrix[p_star][candidate];
+                float dis_p_candidate = euclideanDistance(graph.nodes_array[p].point, graph.nodes_array[candidate].point);
+                float dis_p_star_candidate = euclideanDistance(graph.nodes_array[p_star].point,graph.nodes_array[candidate].point);
 
                 if (alpha * dis_p_star_candidate <= dis_p_candidate) {
                     nodes_to_erase.push_back(candidate);

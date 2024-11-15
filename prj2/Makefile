@@ -10,6 +10,9 @@ TARGET = main
 SRC = src/main.cpp \
 	src/Functions.cpp \
 	src/medoid.cpp\
+	src/FilteredVamana.cpp\
+	src/GreedySearch.cpp\
+	src/FilteredRobust.cpp
 	
  
 
