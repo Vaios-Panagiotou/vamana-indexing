@@ -7,7 +7,7 @@
 
 using namespace std;
 
-pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int k, int L, int medoid, int filter ) {
+pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int k, int L, int medoid, int filter , int bla ) {
     set<int> L_set = {medoid};  // Start with the initial node
     set<int> V;                  // Set to store visited nodes
     vector<int> result;          // To store the k nearest neighbors
@@ -23,8 +23,10 @@ pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int
         }
     }
 
+   
+
     // Start the search loop
-    while (!L_V.empty()) {
+    while (!L_V.empty() && bla == 1) {
         float dis;
         float min_distance = numeric_limits<float>::max();
         int p_star = -1;
@@ -45,6 +47,7 @@ pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int
         if (graph.nodes_array[p_star].edges.empty()) {
             continue;
         }
+        
 
         // Add neighbors of p_star to L_set and to L_set_euclidean
         for (int neighbor : graph.nodes_array[p_star].edges) {
@@ -84,5 +87,8 @@ pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int
         result.push_back(distances[i].first);
     }
 
+    if (bla == 0) {
+        return {result, L_set};
+    }
     return {result, V};
 }

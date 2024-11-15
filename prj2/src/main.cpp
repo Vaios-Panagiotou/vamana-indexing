@@ -275,9 +275,13 @@ void SaveGroundTruth(const std::vector<std::vector<uint32_t>>& gt, const std::st
 void testVamanaIndexing(int R, int L, float alpha, int k) {
     /////////////////////////////       CHANGE FILE PATHS AS NEEDED       //////////////////////////////////////////////////
 
-    const std::string inputFile = "/home/users/sdi2100133/project1/prj2/data/dummy-data.bin";
-    const std::string queryFile = "/home/users/sdi2100133/project1/prj2/data/dummy-queries.bin";
-    const std::string groundTruthFile = "/home/users/sdi2100133/project1/prj2/ground_truth.bin";
+    // const std::string inputFile = "/home/users/sdi2100133/project1/prj2/data/dummy-data.bin";
+    // const std::string queryFile = "/home/users/sdi2100133/project1/prj2/data/dummy-queries.bin";
+    // const std::string groundTruthFile = "/home/users/sdi2100133/project1/prj2/ground_truth.bin";
+
+    const std::string inputFile = "/home/users/sdi2100172/pro/project1/prj2/data/dummy-data.bin";
+    const std::string queryFile = "/home/users/sdi2100172/pro/project1/prj2/data/dummy-queries.bin";
+    const std::string groundTruthFile = "/home/users/sdi2100172/pro/project1/prj2/ground_truth.bin";
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     // Initialize graph for Vamana indexing
@@ -307,7 +311,7 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
     // Step 3: Populate graph nodes with vectors
     for (size_t i = 0; i < vectors.size(); ++i) {
         graph.nodes_array[i].point = std::vector<float>(vectors[i].begin() + 4, vectors[i].end());
-        graph.nodes_array[i].filter = static_cast<int>(vectors[i][0]); // Assuming the first element is the filter
+        graph.nodes_array[i].filter = static_cast<int>(vectors[i][1]); // Assuming the first element is the filter
     }
 
     // Step 4: Perform filtered Vamana indexing
@@ -321,10 +325,12 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
     for (int i = 0; i < num_queries; ++i) {
         // Step 5a: Find the k nearest neighbors for the query vector
         int query_id = i;
-        int query_filter = -1; // Set query filter as needed
+        int query_filter = graph.nodes_array[i].filter; // Set query filter as needed
+        unordered_map<int, int> medoids = FindMedoid(graph,100);  // Sample size is set to 100, adjust as necessary
+        int medoid = medoids[query_filter];
         std::cout << "[INFO] Processing query " << query_id << std::endl;
 
-        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, -1, query_filter);
+        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoid, query_filter , 1);
 
         // Step 5b: Check if the returned nearest neighbors match the ground truth
         std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
@@ -343,9 +349,14 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
 
 
 int main() {
-    const std::string source_path = "/home/users/sdi2100133/project1/prj2/data/dummy-data.bin";  // Update with actual dataset path
-    const std::string query_path = "/home/users/sdi2100133/project1/prj2/data/dummy-queries.bin";  // Update with actual query path
-    const std::string gt_path = "/home/users/sdi2100133/project1/prj2/data/gt-data.bin";  // Output path for ground truth
+    // const std::string source_path = "/home/users/sdi2100133/project1/prj2/data/dummy-data.bin";  // Update with actual dataset path
+    // const std::string query_path = "/home/users/sdi2100133/project1/prj2/data/dummy-queries.bin";  // Update with actual query path
+    // const std::string gt_path = "/home/users/sdi2100133/project1/prj2/data/gt-data.bin";  // Output path for ground truth
+
+    const std::string source_path = "/home/users/sdi2100172/pro/project1/prj2/data/dummy-data.bin";  // Update with actual dataset path
+    const std::string query_path = "/home/users/sdi2100172/pro/project1/prj2/data/dummy-queries.bin";  // Update with actual query path
+    const std::string gt_path = "/home/users/sdi2100172/pro/project1/prj2/data/gt-data.bin";  // Output path for ground truth
+
 
     uint32_t num_data_dimensions = 102;  // Number of dimensions in each data vector (for dataset D)
     uint32_t num_query_dimensions = 104; // Number of dimensions in each query vector (for dataset Q)

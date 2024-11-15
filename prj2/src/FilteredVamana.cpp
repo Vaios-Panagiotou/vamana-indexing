@@ -28,7 +28,7 @@ void FilteredVamanaIndexing(Graph& graph, float alpha, int L, int R) {
         int S_Fx = medoid ;
 
         // Perform filtered greedy search using the filter's medoid
-        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, node, 0, L, S_Fx, filter);
+        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, node, 0, L, S_Fx, filter , 0);
         cout << "Filtered Greedy Search for node " << i << " completed." << endl;
         // Create a set of visited nodes V
         set<int> V = visited_nodes;
