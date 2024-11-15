@@ -13,7 +13,7 @@ pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int
     vector<int> result;          // To store the k nearest neighbors
     set<pair<int, float>> L_set_euclidean = {{medoid, 0.0}};  // To store the distances of nodes in L_set
     set<int> L_V = {medoid};     // Stores nodes in L_set not yet in V
-    
+    int i;
     for (size_t i = 0; i < graph.nodes_array.size(); ++i) {
         const auto& node = graph.nodes_array[i];
         if (node.filter == filter) {
@@ -42,24 +42,22 @@ pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int
 
         // Mark p_star as visited and add it to V
         V.insert(p_star);
-
+        
         // Check if p_star has any neighbors
-        if (graph.nodes_array[p_star].edges.empty()) {
-            cout << "No edges" << endl;
-            continue;
-        }
-        cout << "Got out of the loop" << endl;
+        if (!graph.nodes_array[p_star].edges.empty()) {
+            cout << i++ << endl;   
+        
+        
 
-
-        // Add neighbors of p_star to L_set and to L_set_euclidean
-        for (int neighbor : graph.nodes_array[p_star].edges) {
-            if (V.find(neighbor) == V.end() && graph.nodes_array[neighbor].filter == filter) {
-                L_set.insert(neighbor);
-                float distance = euclideanDistance(graph.nodes_array[neighbor].point, graph.nodes_array[xq].point);
-                L_set_euclidean.insert({neighbor, distance});
+            // Add neighbors of p_star to L_set and to L_set_euclidean
+            for (int neighbor : graph.nodes_array[p_star].edges) {
+                if (V.find(neighbor) == V.end() && graph.nodes_array[neighbor].filter == filter) {
+                    L_set.insert(neighbor);
+                    float distance = euclideanDistance(graph.nodes_array[neighbor].point, graph.nodes_array[xq].point);
+                    L_set_euclidean.insert({neighbor, distance});
+                }
             }
         }
-
         // Prune L_set to the closest L nodes if it exceeds L
         while (static_cast<int>(L_set.size()) > L) {
             auto max_distance = max_element(L_set_euclidean.begin(), L_set_euclidean.end(),
