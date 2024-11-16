@@ -9,8 +9,16 @@
 #include <cmath>
 #include "main.hpp"
 #include <algorithm>
+#include <filesystem>
+namespace fs = std::filesystem;
 
 using namespace std;
+
+fs::path getExecutableDir() {
+    // Get the path of the running executable
+    fs::path exePath = fs::current_path();
+    return exePath;
+}
 
 void convertGroundTruthBinaryToText(const std::string& binaryFilename, const std::string& textFilename) {
     std::ifstream binaryFile(binaryFilename, std::ios::binary);
@@ -172,13 +180,13 @@ void GetGroundTruthWithFilters(const vector<vector<float>>& nodes, const vector<
 
     for (size_t i = 0; i < queries.size(); i++) {
         vector<pair<float, uint32_t>> distances;
-
         // Compute distance from the query to every data point
         for (size_t j = 0; j < nodes.size(); j++) {
             // Check if the filter matches
-            if (static_cast<int>(queries[i][0]) == static_cast<int>(nodes[j][0])) {
-                float distance = euclideanDistance(queries[i], nodes[j]);
-                distances.push_back({distance, j});
+
+            if (static_cast<int>(queries[i][1]) == static_cast<int>(nodes[j][0])) {
+            float distance = euclideanDistance(queries[i], nodes[j]);
+            distances.push_back({distance, j});
             }
         }
 
@@ -279,9 +287,11 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
     // const std::string queryFile = "/home/users/sdi2100133/project1/prj2/data/dummy-queries.bin";
     // const std::string groundTruthFile = "/home/users/sdi2100133/project1/prj2/ground_truth.bin";
 
-    const std::string inputFile = "/home/users/sdi2100172/pro/project1/prj2/data/dummy-data.bin";
-    const std::string queryFile = "/home/users/sdi2100172/pro/project1/prj2/data/dummy-queries.bin";
-    const std::string groundTruthFile = "/home/users/sdi2100172/pro/project1/prj2/ground_truth.bin";
+    fs::path base_dir = getExecutableDir() / "data"; // Adjust based on where you expect files
+
+    fs::path inputFile = base_dir / "dummy-data.bin";
+    fs::path queryFile = base_dir / "dummy-queries.bin";
+    fs::path groundTruthFile = base_dir / "ground_truth.bin";
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     // Initialize graph for Vamana indexing
@@ -325,17 +335,13 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
     for (int i = 0; i < num_queries; ++i) {
         // Step 5a: Find the k nearest neighbors for the query vector
         int query_id = i;
-        int query_filter = graph.nodes_array[i].filter; // Set query filter as needed
+        int query_filter = query_vectors[i][1]; // Set query filter as needed
         unordered_map<int, int> medoids = FindMedoid(graph,100);  // Sample size is set to 100, adjust as necessary
-        int medoid = medoids[query_filter];
         std::cout << "[INFO] Processing query " << query_id << std::endl;
         cout << "Filter " << query_filter << endl;
 
-        if (query_filter == -1 || query_filter == 0){
-            continue;
-        }
 
-        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoid, query_filter , 1);
+        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter);
 
         // Step 5b: Check if the returned nearest neighbors match the ground truth
         std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
@@ -349,20 +355,104 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
     // Step 6: Output the result of the test
     float accuracy = static_cast<float>(correct_count) / num_queries;
     std::cout << "[INFO] Vamana Indexing Test Accuracy: " << accuracy * 100.0f << "%" << std::endl;
+
+
+    
 }
 
+void testStichedVamanaIndexing(int R, int L, float alpha, int k) {
+    /////////////////////////////       CHANGE FILE PATHS AS NEEDED       //////////////////////////////////////////////////
 
+    // const std::string inputFile = "/home/users/sdi2100133/project1/prj2/data/dummy-data.bin";
+    // const std::string queryFile = "/home/users/sdi2100133/project1/prj2/data/dummy-queries.bin";
+    // const std::string groundTruthFile = "/home/users/sdi2100133/project1/prj2/ground_truth.bin";
+
+    fs::path base_dir = getExecutableDir() / "data"; // Adjust based on where you expect files
+
+    fs::path inputFile = base_dir / "dummy-data.bin";
+    fs::path queryFile = base_dir / "dummy-queries.bin";
+    fs::path groundTruthFile = base_dir / "ground_truth.bin";
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    // Initialize graph for Vamana indexing
+    std::cout << "===== Starting Vamana Indexing Test =====" << std::endl;
+
+    // Step 1: Read vectors from files
+    std::cout << "[INFO] Reading vectors from base file: " << inputFile << std::endl;
+    std::vector<std::vector<float>> vectors;
+    ReadBin(inputFile, 100, vectors); // Assume vectors have 100 dimensions
+    std::cout << "[INFO] Number of base vectors: " << vectors.size() << std::endl;
+
+    std::cout << "[INFO] Reading vectors from query file: " << queryFile << std::endl;
+    std::vector<std::vector<float>> query_vectors;
+    ReadQueryBin(queryFile, 104, query_vectors); // Assume queries have 104 dimensions
+    std::cout << "[INFO] Number of query vectors: " << query_vectors.size() << std::endl;
+
+    std::cout << "[INFO] Reading ground truth from file: " << groundTruthFile << std::endl;
+    std::vector<std::vector<int>> ground_truth;
+    ReadGroundTruthBin(groundTruthFile, ground_truth);
+    std::cout << "[INFO] Number of ground truth entries: " << ground_truth.size() << std::endl;
+
+    // Step 2: Build the graph for Vamana Indexing
+    int num_nodes = vectors.size();
+    int dimension = vectors[0].size(); // Assuming all vectors have the same dimension
+    Graph graph(num_nodes, R, dimension);
+
+    // Step 3: Populate graph nodes with vectors
+    for (size_t i = 0; i < vectors.size(); ++i) {
+        graph.nodes_array[i].point = std::vector<float>(vectors[i].begin() + 4, vectors[i].end());
+        graph.nodes_array[i].filter = static_cast<int>(vectors[i][1]); // Assuming the first element is the filter
+    }
+
+    precomputeQueryDistances(graph, query_vectors);
+    precomputebaseDistances(graph, vectors);
+    // Step 4: Perform filtered Vamana indexing
+    std::cout << "[INFO] Starting Stiched Vamana Indexing..." << std::endl;
+    StitchedVamanaIndexing(graph, alpha, L, R,5);
+
+    // Step 5: Perform query and evaluate results
+    int num_queries = query_vectors.size();
+    int correct_count = 0;
+
+    for (int i = 0; i < num_queries; ++i) {
+        // Step 5a: Find the k nearest neighbors for the query vector
+        int query_id = i;
+        int query_filter = query_vectors[i][1]; // Set query filter as needed
+        unordered_map<int, int> medoids = FindMedoid(graph,100);  // Sample size is set to 100, adjust as necessary
+        std::cout << "[INFO] Processing query " << query_id << std::endl;
+        cout << "Filter " << query_filter << endl;
+
+
+        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter);
+
+        // Step 5b: Check if the returned nearest neighbors match the ground truth
+        std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
+        std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
+
+        if (ground_truth_set == nearest_neighbors_set) {
+            correct_count++;
+        }
+    }
+
+    // Step 6: Output the result of the test
+    float accuracy = static_cast<float>(correct_count) / num_queries;
+    std::cout << "[INFO] Vamana Indexing Test Accuracy: " << accuracy * 100.0f << "%" << std::endl;
+
+    
+    
+}
 
 int main() {
     // const std::string source_path = "/home/users/sdi2100133/project1/prj2/data/dummy-data.bin";  // Update with actual dataset path
     // const std::string query_path = "/home/users/sdi2100133/project1/prj2/data/dummy-queries.bin";  // Update with actual query path
     // const std::string gt_path = "/home/users/sdi2100133/project1/prj2/data/gt-data.bin";  // Output path for ground truth
 
-    const std::string source_path = "/home/users/sdi2100172/pro/project1/prj2/data/dummy-data.bin";  // Update with actual dataset path
-    const std::string query_path = "/home/users/sdi2100172/pro/project1/prj2/data/dummy-queries.bin";  // Update with actual query path
-    const std::string gt_path = "/home/users/sdi2100172/pro/project1/prj2/data/gt-data.bin";  // Output path for ground truth
 
+    fs::path base_dir = getExecutableDir() / "data"; // Adjust based on where you expect files
 
+    fs::path source_path = base_dir / "dummy-data.bin";
+    fs::path query_path = base_dir / "dummy-queries.bin";
+    fs::path gt_path = base_dir / "ground_truth.bin";
     uint32_t num_data_dimensions = 102;  // Number of dimensions in each data vector (for dataset D)
     uint32_t num_query_dimensions = 104; // Number of dimensions in each query vector (for dataset Q)
     // const int K = 100;                   // Number of nearest neighbors to find
@@ -382,12 +472,12 @@ int main() {
     // GetGroundTruth(nodes, queries, gt, K);
     // std::cout << "Computed ground truth for " << queries.size() << " queries.\n";
     // // Step 4: Save the ground truth to a binary file
-    // std::vector<std::vector<uint32_t>> gt_filters;
+    std::vector<std::vector<uint32_t>> gt_filters;
     // GetGroundTruthWithFilters(nodes, queries, gt_filters, K);
     // std::cout << "Computed ground truth with filters for " << queries.size() << " queries.\n";
     // Step 4: Save the ground truth to a binary file
     // SaveGroundTruth(gt, gt_path);
-    // GetGroundTruthWithFilters(nodes, queries, gt_filters, K);
+    GetGroundTruthWithFilters(nodes, queries, gt_filters,100);
 
     // convertGroundTruthWithFiltersBinaryToText("/home/users/sdi2100133/project1/prj2/data/gt-data-filters.bin", "/home/users/sdi2100133/project1/prj2/src/gt-filters.txt");
     // convertBinaryToText("gt-data.bin", "/home/users/sdi2100133/project1/prj2/data/dummy-data.txt", num_data_dimensions);
@@ -403,5 +493,6 @@ int main() {
     // }
 
     // FilteredVamanaIndexing(graph,1.2,200,25);
-    testVamanaIndexing(10, 200, 1.2, 100);
+    // testVamanaIndexing(50, 200, 2, 100);
+    // testStichedVamanaIndexing(10, 100, 1.2, 100);
 }

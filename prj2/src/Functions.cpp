@@ -36,6 +36,44 @@ void buildFiltersToPoints(Graph& graph) {
         graph.filters_to_points[filter].push_back(i);
     }
 }
+// Function to precompute distances between graph nodes and query vectors
+void precomputeQueryDistances(Graph& graph, const vector<vector<float>>& query_vectors) {
+    int num_nodes = graph.number_of_nodes;
+    int num_queries = query_vectors.size();
+
+    // Resize query_distance_matrix to match the number of queries
+    graph.query_distance_matrix.resize(num_nodes, vector<float>(num_queries, -1.0));
+
+    for (int i = 0; i < num_nodes; ++i) {
+        for (int j = 0; j < num_queries; ++j) {
+            // Only compute if the distance hasn't been calculated yet
+            if (graph.query_distance_matrix[i][j] == -1.0) {
+                float dist = euclideanDistance(graph.nodes_array[i].point, query_vectors[j]);
+                graph.query_distance_matrix[i][j] = dist;
+            }
+        }
+    }
+    cout << "Query distances precomputed successfully." << endl;
+}
+// Function to precompute distances between graph nodes and query vectors
+void precomputebaseDistances(Graph& graph, const vector<vector<float>>& base_vectors) {
+    int num_nodes = graph.number_of_nodes;
+    int num_queries = base_vectors.size();
+
+    // Resize query_distance_matrix to match the number of queries
+    graph.distance_matrix.resize(num_nodes, vector<float>(num_queries, -1.0));
+
+    for (int i = 0; i < num_nodes; ++i) {
+        for (int j = 0; j < num_queries; ++j) {
+            // Only compute if the distance hasn't been calculated yet
+            if (graph.distance_matrix[i][j] == -1.0) {
+                float dist = euclideanDistance(graph.nodes_array[i].point, base_vectors[j]);
+                graph.distance_matrix[i][j] = dist;
+            }
+        }
+    }
+    cout << "Query distances precomputed successfully." << endl;
+}
 
 void ReadBin(const std::string& filepath, uint32_t num_dimensions, std::vector<std::vector<float>>& data) {
     std::ifstream infile(filepath, std::ios::binary);

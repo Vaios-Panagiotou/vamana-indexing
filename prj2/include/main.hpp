@@ -53,7 +53,7 @@ struct MultiGraph {
                             /* Calls for the functions */
 void ReadQueryBin(const std::string& filepath, uint32_t num_dimensions, std::vector<std::vector<float>>& data);
 void FilteredRobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R);
-pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int k, int L, int medoid, int filter , int bla);
+pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int k, int L, const unordered_map<int, int>& medoids, int filter) ;
 void FilteredVamanaIndexing(Graph& graph, float alpha, int L, int R);  // Function to perform Filtered Vamana Indexing 
 void buildFiltersToPoints(Graph& graph);  // Function to build the filters_to_points map
 unordered_map<int, int> FindMedoid(Graph& graph, int sample_size);
@@ -61,4 +61,11 @@ void ReadBin(const std::string& filepath, uint32_t num_dimensions, std::vector<s
 float euclideanDistance(const vector<float>& a, const vector<float>& b);  
 void ReadGroundTruthBin(const std::string& filepath, std::vector<std::vector<int>>& ground_truth);
 vector<int> Ran_permutation(int n);
+void VamanaIndexing(Graph &graph, int L, int R, float alpha,int s) ;
+pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int medoid,bool isQuery);
+void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R);
+void StitchedVamanaIndexing(Graph& graph, float alpha, int L_small, int R_small, int R_stitched) ;
+void precomputebaseDistances(Graph& graph, const vector<vector<float>>& base_vectors) ;
+void precomputeQueryDistances(Graph& graph, const vector<vector<float>>& query_vectors);
+
 #endif // MAIN_HPP

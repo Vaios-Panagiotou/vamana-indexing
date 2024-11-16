@@ -22,13 +22,11 @@ void FilteredVamanaIndexing(Graph& graph, float alpha, int L, int R) {
     for (int i = 0; i < num_nodes; ++i) {
         int node = perm[i];
         int filter = graph.nodes_array[node].filter; // Access the filter directly
-        int medoid = medoids[filter];  // Get the medoid for the filter of this node
-
+        // cout << "Processing node " << i << endl;
         // Define S_Fx as the set containing the medoid of this node's filter
-        int S_Fx = medoid ;
 
         // Perform filtered greedy search using the filter's medoid
-        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, node, 0, L, S_Fx, filter , 0);
+        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, node, 0, L, medoids, filter);
         cout << "Filtered Greedy Search for node " << i << " completed." << endl;
         // Create a set of visited nodes V
         set<int> V = visited_nodes;

@@ -14,30 +14,29 @@ void StitchedVamanaIndexing(Graph& graph, float alpha, int L_small, int R_small,
     
     // Step 1: Initialize an empty MultiGraph
     MultiGraph multiGraph(0, 0, 0, graph.dimension);  // Start with no subgraphs
-
+    unordered_map<int, int> medoids = FindMedoid(graph,100); 
     // Step 2: Get label sets and partition points by filter labels
-    unordered_map<int, vector<int>> label_sets; // Map filter label to nodes
-    for (int i = 0; i < num_nodes; ++i) {
-        int filter = graph.nodes_array[i].filter; // Assume each node has a `filter` attribute
-        label_sets[filter].push_back(i);
-    }
+    // Print the medoids map
 
+    unordered_map<int, vector<int>> label_sets = graph.filters_to_points; // Use the precomputed map from filters to points
     // Step 3: For each filter label f, create a Vamana subgraph
     for (const auto& [filter, nodes] : label_sets) {
+        int medoid = distance(nodes.begin(), find(nodes.begin(), nodes.end(), medoids[filter])); // Get index of medoid for this filter
+
         // Create a filtered subgraph for the nodes in this label set
         Graph subgraph(nodes.size(), R_small, graph.dimension);
-        for (int node : nodes) {
-            subgraph.nodes_array[node] = graph.nodes_array[node]; // Copy nodes into subgraph
+        for (int i = 0; i < nodes.size(); ++i) {
+            cout<<"i is"<<i<<endl;
+            int node = nodes[i];
+            subgraph.nodes_array[i] = graph.nodes_array[node]; // Copy nodes into subgraph
         }
-
         // Run Vamana on the subset (with smaller L and R)
-        Vamana(subgraph, alpha, R_small, L_small); // Define `Vamana` to build the subgraph
-
+        VamanaIndexing(subgraph, L_small, R_small, alpha,medoid); // Define `Vamana` to build the subgraph
         // Add the subgraph to the MultiGraph
         multiGraph.addSubgraph(nodes.size(), R_small, graph.dimension);
         multiGraph.subgraphs.back() = subgraph; // Assign the created subgraph to the last element
     }
-
+    cout<<"Finished subgraph conmstruction"<<endl;
     // Step 4: Stitch subgraphs together with FilteredRobustPrune for each node in V
     for (int v = 0; v < num_nodes; ++v) {
         // Collect neighbors from all subgraphs

@@ -1,7 +1,7 @@
 #CPP compiler we use
 CXX = g++
 
-CXXFLAGS = -Wall -std=c++17 -O3 -march=native -fopenmp -Iinclude
+CXXFLAGS = -Wall -std=c++17 -O3 -march=native -fopenmp -Iinclude 
 
 # Output filename after compilation 
 TARGET = main
@@ -12,8 +12,11 @@ SRC = src/main.cpp \
 	src/medoid.cpp\
 	src/FilteredVamana.cpp\
 	src/GreedySearch.cpp\
-	src/FilteredRobust.cpp
-	
+	src/FilteredRobust.cpp\
+	src/vamana.cpp\
+	src/RobustPrune.cpp\
+	src/GreedySearch_old.cpp\
+	src/StichedVamana.cpp
  
 
 # Test file
