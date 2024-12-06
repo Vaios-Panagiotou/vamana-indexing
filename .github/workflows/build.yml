@@ -10,12 +10,12 @@ jobs:
     steps:
     - uses: actions/checkout@v1
 
-    - name: make run
+    - name: Compile and run tests
       run: |
         ls -la src
-        make -C run CFLAGS=-fPIC
+        make -C . run CFLAGS=-fPIC
         
-    - name: Upload
+    - name: Upload artifacts
       uses: actions/upload-artifact@v3
       with:
         name: compiled-${{ matrix.os }}
