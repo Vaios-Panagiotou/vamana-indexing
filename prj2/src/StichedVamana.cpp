@@ -5,64 +5,76 @@
 #include <algorithm>
 #include <random>
 #include "main.hpp" // Assume this includes necessary classes like Graph
-
+#include <unordered_set>
 using namespace std;
-
-// StitchedVamanaIndexing implementation
-void StitchedVamanaIndexing(Graph& graph, float alpha, int L_small, int R_small, int R_stitched) {
+pair<unordered_map<float, int>, Graph>StitchedVamanaIndexing(Graph& graph, float alpha, int L_small, int R_small, int R_stitched, vector<vector<float>> base_distances) {
     int num_nodes = graph.number_of_nodes;
-    
-    // Step 1: Initialize an empty MultiGraph
-    MultiGraph multiGraph(0, 0, 0, graph.dimension);  // Start with no subgraphs
-    unordered_map<int, int> medoids = FindMedoid(graph,100); 
-    // Step 2: Get label sets and partition points by filter labels
-    // Print the medoids map
+    MultiGraph multiGraph(0, 0, 0, graph.dimension);
 
-    unordered_map<int, vector<int>> label_sets = graph.filters_to_points; // Use the precomputed map from filters to points
-    // Step 3: For each filter label f, create a Vamana subgraph
+    // Step 1: Calculate medoids for each filter
+    unordered_map<float, int> medoids = FindMedoid(graph, 1);
+    unordered_map<float, vector<int>> label_sets = graph.filters_to_points;
+
+    // DEBUG: Print medoids and label sets
+
+
+    // Step 2: Create subgraphs and run Vamana Indexing
     for (const auto& [filter, nodes] : label_sets) {
-        int medoid = distance(nodes.begin(), find(nodes.begin(), nodes.end(), medoids[filter])); // Get index of medoid for this filter
+        int new_r= R_small;
 
-        // Create a filtered subgraph for the nodes in this label set
+
         Graph subgraph(nodes.size(), R_small, graph.dimension);
-        for (int i = 0; i < nodes.size(); ++i) {
-            cout<<"i is"<<i<<endl;
+        for (size_t i = 0; i < nodes.size(); ++i) {
             int node = nodes[i];
-            subgraph.nodes_array[i] = graph.nodes_array[node]; // Copy nodes into subgraph
+            subgraph.nodes_array[i].point = graph.nodes_array[node].point;
+            subgraph.nodes_array[i].filter = graph.nodes_array[node].filter;
+            subgraph.nodes_array[i].old_index = graph.nodes_array[node].old_index;
         }
-        // Run Vamana on the subset (with smaller L and R)
-        VamanaIndexing(subgraph, L_small, R_small, alpha,medoid); // Define `Vamana` to build the subgraph
-        // Add the subgraph to the MultiGraph
-        multiGraph.addSubgraph(nodes.size(), R_small, graph.dimension);
-        multiGraph.subgraphs.back() = subgraph; // Assign the created subgraph to the last element
+
+
+        if (subgraph.nodes_array.size() <= static_cast<size_t>(R_small)) {
+            new_r=subgraph.nodes_array.size()-1; // If only one node, do not modify the graph
+        }
+        else{
+            new_r=R_small;
+        }
+        modifyGraphWithRandomEdges(subgraph, new_r); // Add random edges to the subgraph
+        // DEBUG: Validate subgraph structure
+
+        int medoid = findMedoid_old(subgraph);  // Get index of medoid for this filter;
+        VamanaIndexing(subgraph, L_small, new_r, alpha, medoid,base_distances);
+
+
+
+        // Add subgraph to MultiGraph
+        multiGraph.addSubgraph(subgraph);
+
+
     }
-    cout<<"Finished subgraph conmstruction"<<endl;
-    // Step 4: Stitch subgraphs together with FilteredRobustPrune for each node in V
-    for (int v = 0; v < num_nodes; ++v) {
-        // Collect neighbors from all subgraphs
-        set<int> neighbors;
-        for (const auto& subgraph : multiGraph.subgraphs) {
-            int node = v; // Assuming node indices are consistent across subgraphs
-            if (node < subgraph.number_of_nodes) {
-                neighbors.insert(subgraph.nodes_array[node].edges.begin(), subgraph.nodes_array[node].edges.end());
+    
+    // Merge nodes from all subgraphs into the mergedGraph
+    
+    for (const auto& subgraph : multiGraph.subgraphs) {
+        for (int i = 0; i < subgraph.number_of_nodes; ++i) {
+            int node = subgraph.nodes_array[i].old_index;
+            for (int neighbor : subgraph.nodes_array[i].edges) {
+                int neighbor_old_index = subgraph.nodes_array[neighbor].old_index;
+                graph.nodes_array[node].edges.insert(neighbor_old_index);
             }
         }
-
-        // Run FilteredRobustPrune with the stitched R_stitched parameter
-        FilteredRobustPrune(graph, v, neighbors, alpha, R_stitched);
-
-        // Update the pruned neighbors in the graph
-        graph.nodes_array[v].edges = neighbors;
     }
+
+    // Step 4: Prune the stitched graph
+    
+    for (int v = 0; v < num_nodes; ++v) {
+        set<int> neighbors = graph.nodes_array[v].edges;
+        // Avoid excessive pruning during stitching
+        FilteredRobustPrune(graph, v, neighbors, alpha, R_stitched);
+    }
+
+// Print neighbors and filters for each node
+
+
+return {medoids, graph};
 }
 
-
-    // // Step 4: Merge subgraphs back into the main graph `graph`
-    // for (const auto& subgraph : multiGraph.subgraphs) {
-    //     for (int i = 0; i < subgraph.number_of_nodes; ++i) {
-    //         int node = subgraph.nodes_array[i].filter; // Assuming filter is used as an identifier
-    //         for (int neighbor : subgraph.nodes_array[i].edges) {
-    //             graph.nodes_array[node].edges.insert(neighbor); // Add edges from subgraph
-    //         }
-    //     }
-    // }

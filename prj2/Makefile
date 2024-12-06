@@ -20,7 +20,7 @@ SRC = src/main.cpp \
  
 
 # Test file
-# TEST_SRC = src/test.cpp
+TEST_SRC = src/tests.cpp
 
 # Main target
 all: $(TARGET)
@@ -34,9 +34,9 @@ run: $(TARGET)
 	./$(TARGET)
 
 # Build test executable, including all necessary source files
-# test: $(TEST_SRC) $(filter-out src/main.cpp, $(SRC))
-# 	$(CXX) $(CXXFLAGS) -o test $(TEST_SRC) $(filter-out src/main.cpp, $(SRC))
-# 	./test
+test: $(TEST_SRC) $(filter-out src/main.cpp, $(SRC))
+	$(CXX) $(CXXFLAGS) -o test $(TEST_SRC) $(filter-out src/main.cpp, $(SRC))
+	valgrind --leak-check=full ./test
 
 # Clean up executables
 clean:

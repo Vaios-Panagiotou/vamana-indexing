@@ -8,20 +8,19 @@
 #include "main.hpp"
 using namespace std;
 
-void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R) {
+void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R, const vector<vector<float>>& base_distances) {
     set<int> N_out_p = graph.nodes_array[p].edges; // Initialize N_out_p with the out-neighbors of p
     V.insert(N_out_p.begin(), N_out_p.end()); // Initialize V with the out-neighbors of p
     V.erase(p); // Remove p from V
 
     N_out_p.clear();
-
     while (!V.empty()) { // While V is not empty
         int p_star = -1;  // Initialize p_star
         float min_dis = numeric_limits<float>::max();
 
         // Find the closest node (p_star) to the query node p
         for (int candidate : V) {
-            float dis = graph.distance_matrix[p][candidate];
+            float dis = base_distances[graph.nodes_array[p].old_index][graph.nodes_array[candidate].old_index];
             if (dis < min_dis) {
                 min_dis = dis;
                 p_star = candidate;
@@ -38,8 +37,8 @@ void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R) {
         // For each candidate in V, check alpha distance condition for removal
         for (int candidate : V) {
             if (candidate != p_star) {
-                float dis_p_candidate = graph.distance_matrix[p][candidate];
-                float dis_p_star_candidate = graph.distance_matrix[p_star][candidate];
+                float dis_p_candidate = base_distances[graph.nodes_array[p].old_index][graph.nodes_array[candidate].old_index];
+                float dis_p_star_candidate = base_distances[graph.nodes_array[p_star].old_index][graph.nodes_array[candidate].old_index];
 
                 if (alpha * dis_p_star_candidate <= dis_p_candidate) {
                     nodes_to_erase.push_back(candidate);
@@ -55,7 +54,6 @@ void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R) {
         // Remove p_star from V after processing
         V.erase(p_star);
     }
-
     graph.nodes_array[p].edges = N_out_p; // Update graph with pruned neighbors
 }
 

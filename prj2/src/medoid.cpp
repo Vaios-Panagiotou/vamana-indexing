@@ -2,13 +2,13 @@
 #include <vector>
 #include <cstdlib>  // For rand()
 #include "main.hpp"
-
+#include <iostream>
 using namespace std;
 
 // Function to find the medoid for each filter
-unordered_map<int, int> FindMedoid(Graph& graph, int sample_size) {
-    unordered_map<int, int> M; // Map to store medoid for each filter
-    unordered_map<int, int> T; // Counter map for each point
+unordered_map<float, int> FindMedoid(Graph& graph, int sample_size) {
+    unordered_map<float, int> M; // Map to store medoid for each filter
+    unordered_map<float, int> T; // Counter map for each point
 
     // Initialize T to zero for each node in the graph
     for (int i = 0; i < graph.number_of_nodes; ++i) {
@@ -20,7 +20,7 @@ unordered_map<int, int> FindMedoid(Graph& graph, int sample_size) {
 
     // Loop over each filter
     for (const auto& filter_entry : graph.filters_to_points) {        
-        int filter = filter_entry.first;
+        float filter = filter_entry.first;
         const vector<int>& points = filter_entry.second;
 
         // Skip filters with no associated points
@@ -37,7 +37,7 @@ unordered_map<int, int> FindMedoid(Graph& graph, int sample_size) {
         int p_star = R_f[0];
         int min_count = T[p_star];
 
-        for (int p : R_f) {
+        for (int p : R_f) { 
             if (T[p] < min_count) {
                 min_count = T[p];
                 p_star = p;
@@ -48,6 +48,7 @@ unordered_map<int, int> FindMedoid(Graph& graph, int sample_size) {
         M[filter] = p_star;
         T[p_star] += 1;
     }
+
 
     return M;
 }

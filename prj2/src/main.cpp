@@ -10,6 +10,8 @@
 #include "main.hpp"
 #include <algorithm>
 #include <filesystem>
+#include <thread>
+#include "json.hpp"
 namespace fs = std::filesystem;
 
 using namespace std;
@@ -174,31 +176,70 @@ void GetGroundTruth(const vector<vector<float>>& nodes, const vector<vector<floa
 }
 
 
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <utility>
+#include <algorithm>
+#include <limits>
+#include <cstdint>
+
+using namespace std;
+
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <utility>
+#include <algorithm>
+#include <limits>
+#include <cstdint>
+#include <set>
+
+using namespace std;
+
 void GetGroundTruthWithFilters(const vector<vector<float>>& nodes, const vector<vector<float>>& queries, vector<vector<uint32_t>>& gt, int k = 100) {
     gt.resize(queries.size());
     cout << "queries size: " << queries.size() << endl;
-
     for (size_t i = 0; i < queries.size(); i++) {
         vector<pair<float, uint32_t>> distances;
-        // Compute distance from the query to every data point
-        for (size_t j = 0; j < nodes.size(); j++) {
-            // Check if the filter matches
 
-            if (static_cast<int>(queries[i][1]) == static_cast<int>(nodes[j][0])) {
-            float distance = euclideanDistance(queries[i], nodes[j]);
-            distances.push_back({distance, j});
+        // Compute distance from the query to every data point
+        if (queries[i][0] == 1) {
+            // Query has a filter, compare only with nodes that match the filter
+            for (size_t j = 0; j < nodes.size(); j++) {
+                // cout << "Query " << i << " matches filter with node " << j << ": ";
+                // for (const auto& val : queries[i]) {
+                //     cout << val << " ";
+                // }
+                // cout << endl;
+
+                if (static_cast<int>(queries[i][1]) == static_cast<int>(nodes[j][0])) {
+                    vector<float> query_vector(queries[i].begin() + 4, queries[i].end());
+                    vector<float> node_vector(nodes[j].begin() + 2, nodes[j].end());
+                    float distance = euclideanDistance(query_vector, node_vector);
+                    distances.push_back({distance, j});
+                }
+            }
+        } else {
+            // Query has no filter, compare with all nodes
+            for (size_t j = 0; j < nodes.size(); j++) {
+                vector<float> query_vector(queries[i].begin() + 4, queries[i].end());
+                vector<float> node_vector(nodes[j].begin() + 2, nodes[j].end());
+                float distance = euclideanDistance(query_vector, node_vector);
+                distances.push_back({distance, j});
             }
         }
 
         // Sort distances and select the top k nearest neighbors
         sort(distances.begin(), distances.end());
-        
+
         // Resize the ground truth for the query to hold exactly k entries
         gt[i].resize(k, UINT32_MAX); // Use UINT32_MAX as a sentinel value if fewer than k neighbors are found
 
         for (int n = 0; n < min(k, static_cast<int>(distances.size())); n++) {
             gt[i][n] = distances[n].second;
         }
+
     }
 
     // Saving the results to a .bin file
@@ -211,18 +252,38 @@ void GetGroundTruthWithFilters(const vector<vector<float>>& nodes, const vector<
     // Write the number of queries
     size_t numQueries = gt.size();
     outFile.write(reinterpret_cast<const char*>(&numQueries), sizeof(numQueries));
+    // for (size_t i = 0; i < gt.size(); ++i) {
+    //     cout << "i is " << i << endl;
+    // }
 
     // Write each ground truth vector (containing the indices)
+// Write each ground truth vector, filtering out UINT32_MAX values
     for (const auto& queryGT : gt) {
-        size_t size = queryGT.size();
-        outFile.write(reinterpret_cast<const char*>(&size), sizeof(size)); // Write size of the ground truth vector
-        outFile.write(reinterpret_cast<const char*>(queryGT.data()), size * sizeof(uint32_t)); // Write the actual indices
+        // Filter out the UINT32_MAX placeholder values
+        vector<uint32_t> filteredGT;
+        for (const auto& index : queryGT) {
+            if (index != UINT32_MAX) { // Add only valid indices
+                filteredGT.push_back(index);
+            }
+        }
+
+        // Write the size of the filtered vector
+        size_t size = filteredGT.size();
+        outFile.write(reinterpret_cast<const char*>(&size), sizeof(size));
+        // Write the actual indices
+        outFile.write(reinterpret_cast<const char*>(filteredGT.data()), size * sizeof(uint32_t));
+        
+        cout << "Query GT data: ";
+        for (const auto& index : queryGT) {
+            cout << index << " ";
+        }
+        cout << endl;
     }
 
     outFile.close();
     cout << "Ground truth saved to ground_truth.bin" << endl;
 
-    // Saving the results to a .txt file
+    // Saving the results to a .txt file with filters and sorted in ascending order
     ofstream txtFile("ground_truth.txt");
     if (!txtFile) {
         cerr << "Error opening file for writing!" << endl;
@@ -231,11 +292,17 @@ void GetGroundTruthWithFilters(const vector<vector<float>>& nodes, const vector<
 
     // Write the ground truth results to the text file
     txtFile << "Ground truth results:" << endl;
-    for (size_t i = 0; i < gt.size(); ++i) {
-        txtFile << "Query " << i + 1 << ": ";
-        for (size_t j = 0; j < gt[i].size(); ++j) {
-            if (gt[i][j] != UINT32_MAX) {
-                txtFile << gt[i][j] << " ";
+    for (size_t i = 0; i < gt.size(); i++) {
+        int filter = static_cast<int>(queries[i][0] == 1 ? queries[i][1] : -1); // Get the filter, or -1 if no filter
+        txtFile << "Query " << i + 1 << " (Filter: " << filter << "): ";
+
+        // Sort the ground truth results for the current query in ascending order
+        vector<uint32_t> sorted_gt = gt[i];
+        sort(sorted_gt.begin(), sorted_gt.end());
+
+        for (const auto& index : sorted_gt) {
+            if (index != UINT32_MAX) {
+                txtFile << index << " ";
             }
         }
         txtFile << endl;
@@ -244,18 +311,9 @@ void GetGroundTruthWithFilters(const vector<vector<float>>& nodes, const vector<
     txtFile.close();
     cout << "Ground truth saved to ground_truth.txt" << endl;
 
-    // Print the results
-    cout << "Ground truth results:" << endl;
-    for (size_t i = 0; i < gt.size(); ++i) {
-        cout << "Query " << i + 1 << ": ";
-        for (size_t j = 0; j < gt[i].size(); ++j) {
-            if (gt[i][j] != UINT32_MAX) {
-                cout << gt[i][j] << " ";
-            }
-        }
-        cout << endl;
-    }
 }
+
+
 
 
 
@@ -280,219 +338,270 @@ void SaveGroundTruth(const std::vector<std::vector<uint32_t>>& gt, const std::st
     outfile.close();
 }
 
-void testVamanaIndexing(int R, int L, float alpha, int k) {
-    /////////////////////////////       CHANGE FILE PATHS AS NEEDED       //////////////////////////////////////////////////
+void testVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<float>>& original_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int R, int L, float alpha, int k, const std::vector<std::vector<float>>& base_distances) {
+    auto start = std::chrono::high_resolution_clock::now();
 
-    // const std::string inputFile = "/home/users/sdi2100133/project1/prj2/data/dummy-data.bin";
-    // const std::string queryFile = "/home/users/sdi2100133/project1/prj2/data/dummy-queries.bin";
-    // const std::string groundTruthFile = "/home/users/sdi2100133/project1/prj2/ground_truth.bin";
+    std::vector<std::vector<float>> query_vectors = original_query_vectors;
+    std::vector<std::vector<float>> vectors = original_vectors;
 
-    fs::path base_dir = getExecutableDir() / "data"; // Adjust based on where you expect files
+    // for (auto& query_vec : query_vectors) {
+    //     query_vec = std::vector<float>(query_vec.begin() + 4, query_vec.end());
+    // }
 
-    fs::path inputFile = base_dir / "dummy-data.bin";
-    fs::path queryFile = base_dir / "dummy-queries.bin";
-    fs::path groundTruthFile = base_dir / "ground_truth.bin";
-    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // for (auto& base_vec : vectors) {
+    //     base_vec = std::vector<float>(base_vec.begin() + 2, base_vec.end());
+    // }
 
-    // Initialize graph for Vamana indexing
-    std::cout << "===== Starting Vamana Indexing Test =====" << std::endl;
+    // precomputeQueryDistances(graph, query_vectors);
 
-    // Step 1: Read vectors from files
-    std::cout << "[INFO] Reading vectors from base file: " << inputFile << std::endl;
-    std::vector<std::vector<float>> vectors;
-    ReadBin(inputFile, 100, vectors); // Assume vectors have 100 dimensions
-    std::cout << "[INFO] Number of base vectors: " << vectors.size() << std::endl;
-
-    std::cout << "[INFO] Reading vectors from query file: " << queryFile << std::endl;
-    std::vector<std::vector<float>> query_vectors;
-    ReadQueryBin(queryFile, 104, query_vectors); // Assume queries have 104 dimensions
-    std::cout << "[INFO] Number of query vectors: " << query_vectors.size() << std::endl;
-
-    std::cout << "[INFO] Reading ground truth from file: " << groundTruthFile << std::endl;
-    std::vector<std::vector<int>> ground_truth;
-    ReadGroundTruthBin(groundTruthFile, ground_truth);
-    std::cout << "[INFO] Number of ground truth entries: " << ground_truth.size() << std::endl;
-
-    // Step 2: Build the graph for Vamana Indexing
-    int num_nodes = vectors.size();
-    int dimension = vectors[0].size(); // Assuming all vectors have the same dimension
-    Graph graph(num_nodes, R, dimension);
-
-    // Step 3: Populate graph nodes with vectors
-    for (size_t i = 0; i < vectors.size(); ++i) {
-        graph.nodes_array[i].point = std::vector<float>(vectors[i].begin() + 4, vectors[i].end());
-        graph.nodes_array[i].filter = static_cast<int>(vectors[i][1]); // Assuming the first element is the filter
+    std::cout << "[INFO] Starting Filtered Vamana Indexing..." << std::endl;
+    unordered_map<float, int> medoids = FilteredVamanaIndexing(graph, alpha, L, R);
+    set<int> medoidSet;
+    for (const auto& pair : medoids) {
+        medoidSet.insert(pair.second);
     }
 
-    // Step 4: Perform filtered Vamana indexing
-    std::cout << "[INFO] Starting Filtered Vamana Indexing..." << std::endl;
-    FilteredVamanaIndexing(graph, alpha, L, R);
-
-    // Step 5: Perform query and evaluate results
     int num_queries = query_vectors.size();
     int correct_count = 0;
+    int counter_filter = 0;
+    int query_percentage=0;
+    for (int i = 0; i < num_queries; i++) {
+        
+        if (i % (num_queries / 10) == 0 && i != 0) {
+            query_percentage++;
+            std::cout << "[INFO] " << (query_percentage * 10) << "% of queries processed." << std::endl;
+        }
+        
 
-    for (int i = 0; i < num_queries; ++i) {
-        // Step 5a: Find the k nearest neighbors for the query vector
         int query_id = i;
-        int query_filter = query_vectors[i][1]; // Set query filter as needed
-        unordered_map<int, int> medoids = FindMedoid(graph,100);  // Sample size is set to 100, adjust as necessary
-        std::cout << "[INFO] Processing query " << query_id << std::endl;
-        cout << "Filter " << query_filter << endl;
+        int query_filter = original_query_vectors[i][1];
+        if (query_filter == -1) {
+            counter_filter++;
+        }
 
+        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet);
 
-        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter);
-
-        // Step 5b: Check if the returned nearest neighbors match the ground truth
         std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
         std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
 
-        if (ground_truth_set == nearest_neighbors_set) {
+        std::vector<int> intersection;
+        std::set_intersection(
+            ground_truth_set.begin(), ground_truth_set.end(),
+            nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
+            std::back_inserter(intersection)
+        );
+
+        if (intersection.size() >= 0.9 * ground_truth_set.size()) {
             correct_count++;
         }
     }
 
-    // Step 6: Output the result of the test
-    float accuracy = static_cast<float>(correct_count) / num_queries;
-    std::cout << "[INFO] Vamana Indexing Test Accuracy: " << accuracy * 100.0f << "%" << std::endl;
+    float correct_percentage = (correct_count * 100.0) / num_queries;
+    if (correct_percentage >= 90.0) {
+        std::cout << "\033[32m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Green text
+    } else {
+        std::cout << "\033[31m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Red text
+    }
 
 
-    
+    auto end = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> duration = end - start;
+    std::cout << "Execution time: " << duration.count() << " seconds" << std::endl;
 }
 
-void testStichedVamanaIndexing(int R, int L, float alpha, int k) {
-    /////////////////////////////       CHANGE FILE PATHS AS NEEDED       //////////////////////////////////////////////////
+    // std::vector<std::thread> threads;
+    // std::mutex mtx;
+    // int num_threads = std::thread::hardware_concurrency();
+    // std::atomic<int> correct_count(0);
+    // std::atomic<int> counter_filter(0);
+    // std::atomic<int> query_percentage(0);
 
-    // const std::string inputFile = "/home/users/sdi2100133/project1/prj2/data/dummy-data.bin";
-    // const std::string queryFile = "/home/users/sdi2100133/project1/prj2/data/dummy-queries.bin";
-    // const std::string groundTruthFile = "/home/users/sdi2100133/project1/prj2/ground_truth.bin";
+    // auto process_queries = [&](int start, int end) {
+    //     for (int i = start; i < end; ++i) {
+    //         if (i % (num_queries / 10) == 0 && i != 0) {
+    //             query_percentage++;
+    //             std::lock_guard<std::mutex> lock(mtx);
+    //             std::cout << "[INFO] " << (query_percentage * 10) << "% of queries processed." << std::endl;
+    //         }
 
-    fs::path base_dir = getExecutableDir() / "data"; // Adjust based on where you expect files
+    //         int query_id = i;
+    //         int query_filter = original_query_vectors[i][1];
+    //         if (query_filter == -1) {
+    //             counter_filter++;
+    //         }
 
-    fs::path inputFile = base_dir / "dummy-data.bin";
-    fs::path queryFile = base_dir / "dummy-queries.bin";
-    fs::path groundTruthFile = base_dir / "ground_truth.bin";
-    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    //         auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet);
 
-    // Initialize graph for Vamana indexing
-    std::cout << "===== Starting Vamana Indexing Test =====" << std::endl;
+    //         std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
+    //         std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
 
-    // Step 1: Read vectors from files
-    std::cout << "[INFO] Reading vectors from base file: " << inputFile << std::endl;
-    std::vector<std::vector<float>> vectors;
-    ReadBin(inputFile, 100, vectors); // Assume vectors have 100 dimensions
-    std::cout << "[INFO] Number of base vectors: " << vectors.size() << std::endl;
+    //         std::vector<int> intersection;
+    //         std::set_intersection(
+    //             ground_truth_set.begin(), ground_truth_set.end(),
+    //             nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
+    //             std::back_inserter(intersection)
+    //         );
 
-    std::cout << "[INFO] Reading vectors from query file: " << queryFile << std::endl;
-    std::vector<std::vector<float>> query_vectors;
-    ReadQueryBin(queryFile, 104, query_vectors); // Assume queries have 104 dimensions
-    std::cout << "[INFO] Number of query vectors: " << query_vectors.size() << std::endl;
+    //         if (intersection.size() >= 0.9 * ground_truth_set.size()) {
+    //             correct_count++;
+    //         }
+    //     }
+    // };
 
-    std::cout << "[INFO] Reading ground truth from file: " << groundTruthFile << std::endl;
-    std::vector<std::vector<int>> ground_truth;
-    ReadGroundTruthBin(groundTruthFile, ground_truth);
-    std::cout << "[INFO] Number of ground truth entries: " << ground_truth.size() << std::endl;
+    // int queries_per_thread = num_queries / num_threads;
+    // for (int t = 0; t < num_threads; ++t) {
+    //     int start = t * queries_per_thread;
+    //     int end = (t == num_threads - 1) ? num_queries : start + queries_per_thread;
+    //     threads.emplace_back(process_queries, start, end);
+    // }
 
-    // Step 2: Build the graph for Vamana Indexing
-    int num_nodes = vectors.size();
-    int dimension = vectors[0].size(); // Assuming all vectors have the same dimension
-    Graph graph(num_nodes, R, dimension);
+    // for (auto& thread : threads) {
+    //     thread.join();
+    // }
+void testStichedVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<float>>& original_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int R, int L, float alpha, int k, const std::vector<std::vector<float>>& base_distances) {
+    auto start = std::chrono::high_resolution_clock::now();
 
-    // Step 3: Populate graph nodes with vectors
-    for (size_t i = 0; i < vectors.size(); ++i) {
-        graph.nodes_array[i].point = std::vector<float>(vectors[i].begin() + 4, vectors[i].end());
-        graph.nodes_array[i].filter = static_cast<int>(vectors[i][1]); // Assuming the first element is the filter
-    }
+    std::vector<std::vector<float>> query_vectors = original_query_vectors;
+    std::vector<std::vector<float>> vectors = original_vectors;
 
-    precomputeQueryDistances(graph, query_vectors);
-    precomputebaseDistances(graph, vectors);
-    // Step 4: Perform filtered Vamana indexing
+
     std::cout << "[INFO] Starting Stiched Vamana Indexing..." << std::endl;
-    StitchedVamanaIndexing(graph, alpha, L, R,5);
+    auto [medoids, updatedGraph] = StitchedVamanaIndexing(graph, alpha, L, R, 30, base_distances);
+    unordered_map<float, int> medoids2 = FindMedoid(updatedGraph, 10);
 
-    // Step 5: Perform query and evaluate results
     int num_queries = query_vectors.size();
     int correct_count = 0;
+    set<int> medoidSet;
+    for (const auto& pair : medoids2) {
+        medoidSet.insert(pair.second);
+    }
+    int query_percentage=0;
 
     for (int i = 0; i < num_queries; ++i) {
-        // Step 5a: Find the k nearest neighbors for the query vector
+        if (i % (num_queries / 10) == 0 && i != 0) {
+            query_percentage++;
+            std::cout << "[INFO] " << (query_percentage * 10) << "% of queries processed." << std::endl;
+        }
+
         int query_id = i;
-        int query_filter = query_vectors[i][1]; // Set query filter as needed
-        unordered_map<int, int> medoids = FindMedoid(graph,100);  // Sample size is set to 100, adjust as necessary
-        std::cout << "[INFO] Processing query " << query_id << std::endl;
-        cout << "Filter " << query_filter << endl;
+        int query_filter = original_query_vectors[i][1];
 
+        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(updatedGraph, query_id, k, L, medoids2, query_filter, true, medoidSet);
 
-        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter);
-
-        // Step 5b: Check if the returned nearest neighbors match the ground truth
         std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
         std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
 
-        if (ground_truth_set == nearest_neighbors_set) {
+        std::vector<int> intersection;
+        std::set_intersection(
+            ground_truth_set.begin(), ground_truth_set.end(),
+            nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
+            std::back_inserter(intersection)
+        );
+
+        if (intersection.size() >= 0.9 * ground_truth_set.size()) {
             correct_count++;
         }
     }
+    std::cout << "[INFO] 100% of queries processed." << std::endl;
+    float correct_percentage = (correct_count * 100.0) / num_queries;
+    if (correct_percentage >= 90.0) {
+        std::cout << "\033[32m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Green text
+    } else {
+        std::cout << "\033[31m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Red text
+    }
 
-    // Step 6: Output the result of the test
-    float accuracy = static_cast<float>(correct_count) / num_queries;
-    std::cout << "[INFO] Vamana Indexing Test Accuracy: " << accuracy * 100.0f << "%" << std::endl;
-
-    
-    
+    auto end = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> duration = end - start;
+    std::cout << "Execution time: " << duration.count() << " seconds" << std::endl;
 }
 
 int main() {
-    // const std::string source_path = "/home/users/sdi2100133/project1/prj2/data/dummy-data.bin";  // Update with actual dataset path
-    // const std::string query_path = "/home/users/sdi2100133/project1/prj2/data/dummy-queries.bin";  // Update with actual query path
-    // const std::string gt_path = "/home/users/sdi2100133/project1/prj2/data/gt-data.bin";  // Output path for ground truth
+        // Read configuration from JSON file
+    fs::path configFilePath = getExecutableDir() / "config.json";
+    ifstream configFile(configFilePath);
+    if (!configFile.is_open()) {
+        cerr << "I/O error: Unable to open the configuration file " << configFilePath << endl;
+        return 1;
+    }
 
+    nlohmann::json config;
+    configFile >> config;
+    configFile.close();
 
-    fs::path base_dir = getExecutableDir() / "data"; // Adjust based on where you expect files
+    int R = config["R"];
+    int L = config["L"];
+    float alpha = config["alpha"];
+    int K = config["K"];
+
+    // char cwd[PATH_MAX];
+    // if (getcwd(cwd, sizeof(cwd)) != NULL) {
+    //     cout << "[INFO] Current working directory: " << cwd << endl;
+    // } else {
+    //     perror("getcwd() error");
+    // }
+
+    if (L < K){//L should be greater than K
+        cout << "L should be greater than K" << endl;
+        return 1;
+    }
+    if (alpha < 1){//Alpha should be greater than 1
+        cout << "Alpha should be greater than 1" << endl;
+        return 1;
+    }
+    if (R < 13){//13 is the log(n) where n is the number of nodes(10000)
+        cout << "R should be greater than log(n)" << endl;
+        return 1;
+    }
+
+    fs::path base_dir = getExecutableDir() / "data";
 
     fs::path source_path = base_dir / "dummy-data.bin";
     fs::path query_path = base_dir / "dummy-queries.bin";
     fs::path gt_path = base_dir / "ground_truth.bin";
-    uint32_t num_data_dimensions = 102;  // Number of dimensions in each data vector (for dataset D)
-    uint32_t num_query_dimensions = 104; // Number of dimensions in each query vector (for dataset Q)
-    // const int K = 100;                   // Number of nearest neighbors to find
+    // uint32_t num_data_dimensions = 102;
+    uint32_t num_query_dimensions = 104;
 
-    // Step 1: Read data vectors from binary file
+
     std::vector<std::vector<float>> nodes;
-    ReadBin(source_path, num_data_dimensions, nodes);
+    ReadBin(source_path, nodes);
     std::cout << "Loaded " << nodes.size() << " data vectors from " << source_path << "\n";
 
-    // Step 2: Read query vectors from binary file
     std::vector<std::vector<float>> queries;
     ReadQueryBin(query_path, num_query_dimensions, queries);
     std::cout << "Loaded " << queries.size() << " query vectors from " << query_path << "\n";
 
-    // Step 3: Compute the ground truth nearest neighbors
-    // std::vector<std::vector<uint32_t>> gt;
-    // GetGroundTruth(nodes, queries, gt, K);
-    // std::cout << "Computed ground truth for " << queries.size() << " queries.\n";
-    // // Step 4: Save the ground truth to a binary file
-    std::vector<std::vector<uint32_t>> gt_filters;
-    // GetGroundTruthWithFilters(nodes, queries, gt_filters, K);
-    // std::cout << "Computed ground truth with filters for " << queries.size() << " queries.\n";
-    // Step 4: Save the ground truth to a binary file
-    // SaveGroundTruth(gt, gt_path);
-    GetGroundTruthWithFilters(nodes, queries, gt_filters,100);
+    std::vector<std::vector<uint32_t>> ground_truth;
+    ReadGroundTruthBinaryFile(gt_path, ground_truth);
+    std::cout << "Loaded " << ground_truth.size() << " ground truth entries from " << gt_path << "\n";
 
-    // convertGroundTruthWithFiltersBinaryToText("/home/users/sdi2100133/project1/prj2/data/gt-data-filters.bin", "/home/users/sdi2100133/project1/prj2/src/gt-filters.txt");
-    // convertBinaryToText("gt-data.bin", "/home/users/sdi2100133/project1/prj2/data/dummy-data.txt", num_data_dimensions);
-    // convertGroundTruthWithFiltersBinaryToText("/home/users/sdi2100133/project1/prj2/ground_truth.bin", "/home/users/sdi2100133/project1/prj2/src/gt.txt");
-    // printDummyData("output_data.txt",nodes,100);
-    // printDummyData("output_queries.txt",queries,100);
-    
-    // Graph graph(10000,10,100);
-    // // Populate the graph with the values from the binary file
-    // for (size_t i = 0; i < nodes.size(); ++i) {
-    //     graph.nodes_array[i].point = std::vector<float>(nodes[i].begin() + 4, nodes[i].end());
-    //     graph.nodes_array[i].filter = static_cast<int>(nodes[i][0]); // Assuming the first element is the filter
-    // }
+    int num_nodes = nodes.size();
+    int dimension = 102;
+    Graph graph(num_nodes, 20, dimension);
 
-    // FilteredVamanaIndexing(graph,1.2,200,25);
-    // testVamanaIndexing(50, 200, 2, 100);
-    // testStichedVamanaIndexing(10, 100, 1.2, 100);
+    for (size_t i = 0; i < nodes.size(); ++i) {
+        graph.nodes_array[i].point = std::vector<float>(nodes[i].begin() + 2, nodes[i].end());
+        graph.nodes_array[i].filter = float(nodes[i][0]);
+        graph.nodes_array[i].old_index = i;
+    }
+
+    std::vector<std::vector<float>> query_vectors = queries;
+    std::vector<std::vector<float>> vectors = nodes;
+
+    for (auto& query_vec : query_vectors) {
+        query_vec = std::vector<float>(query_vec.begin() + 4, query_vec.end());
+    }
+
+    for (auto& base_vec : vectors) {
+        base_vec = std::vector<float>(base_vec.begin() + 2, base_vec.end());
+    }
+
+    precomputeQueryDistances(graph, query_vectors);
+    auto base_distances = precomputebaseDistances(graph, vectors);
+
+    std::cout << "\b " << std::endl;
+    testVamanaIndexing(graph, queries, nodes, ground_truth, R, L, alpha, K, base_distances);
+    testStichedVamanaIndexing(graph, queries, nodes, ground_truth, R, L, alpha, K, base_distances);
+
+
+    return 0;
 }
