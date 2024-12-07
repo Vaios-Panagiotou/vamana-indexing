@@ -181,3 +181,150 @@ void test_VamanaIndexing() {
         TEST_CHECK(!graph.nodes_array[i].edges.empty());
     }
 }
+
+void test_FilteredGreedySearch() {
+    // Setup dummy graph
+    Graph graph(3, 2, 2);
+    setup_dummy_graph(graph);
+
+    // Medoids
+    unordered_map<float, int> medoids = {{1.0, 0}, {2.0, 1}, {3.0, 2}};
+    set<int> medoid_set = {0, 1, 2};
+
+    // Query point
+    int xq = 1;
+    int k = 2;
+    int L = 3;
+    float filter = -1;
+
+    // Base distance matrix for testing
+    vector<vector<float>> base_distances = {
+        {0.0, 1.414, 2.828},
+        {1.414, 0.0, 1.414},
+        {2.828, 1.414, 0.0}
+    };
+
+    auto [result, visited] = FilteredGreedySearch(graph, xq, k, L, medoids, filter, false, medoid_set);
+
+    // Expected result
+    vector<int> expected_result = {1, 0};
+    set<int> expected_visited = {0, 1, 2};
+
+    // Check results
+    TEST_CHECK(result == expected_result);
+    TEST_CHECK(visited == expected_visited);
+}
+
+void test_FilteredRobustPrune() {
+    // Setup dummy graph
+    Graph graph(3, 2, 2);
+    setup_dummy_graph(graph);
+
+    int p = 0;
+    float alpha = 1.2;
+    int R = 2;
+    set<int> V = {1, 2};
+
+    // Base distance matrix for testing
+    vector<vector<float>> base_distances = {
+        {0.0, 1.414, 2.828},
+        {1.414, 0.0, 1.414},
+        {2.828, 1.414, 0.0}
+    };
+
+    FilteredRobustPrune(graph, p, V, alpha, R);
+
+    // Check if pruning maintains edge limits
+    TEST_CHECK(graph.nodes_array[p].edges.size() <= static_cast<size_t>(R));
+    TEST_CHECK(graph.nodes_array[p].edges.count(1) || graph.nodes_array[p].edges.count(2));
+}
+
+void test_StitchedVamanaIndexing() {
+    // Setup dummy graph
+    Graph graph(3, 2, 2);
+    setup_dummy_graph(graph);
+
+    float alpha = 1.2;
+    int L_small = 3;
+    int R_small = 2;
+    int R_stitched = 2;
+
+    // Base distance matrix for testing
+    vector<vector<float>> base_distances = {
+        {0.0, 1.414, 2.828},
+        {1.414, 0.0, 1.414},
+        {2.828, 1.414, 0.0}
+    };
+
+    auto [medoids, stitched_graph] = StitchedVamanaIndexing(graph, alpha, L_small, R_small, R_stitched, base_distances);
+
+    // Check if the graph has been indexed correctly
+    for (int i = 0; i < stitched_graph.number_of_nodes; ++i) {
+        TEST_CHECK(stitched_graph.nodes_array[i].edges.size() <= static_cast<size_t>(R_stitched));
+    }
+
+    // Check if each node has at least one neighbor
+    for (int i = 0; i < stitched_graph.number_of_nodes; ++i) {
+        TEST_CHECK(!stitched_graph.nodes_array[i].edges.empty());
+    }
+}
+
+void test_FilteredVamanaIndexing() {
+    // Setup a dummy graph with 3 nodes
+    Graph graph(3, 2, 2);
+    setup_dummy_graph(graph);
+
+    // Add filters to nodes
+    graph.nodes_array[0].filter = 1.0;
+    graph.nodes_array[1].filter = 2.0;
+    graph.nodes_array[2].filter = 3.0;
+
+    float alpha = 1.2;
+    int L = 3;
+    int R = 2;
+
+    // Base distance matrix for testing
+    vector<vector<float>> base_distances = {
+        {0.0, 1.414, 2.828},
+        {1.414, 0.0, 1.414},
+        {2.828, 1.414, 0.0}
+    };
+
+    // Run FilteredVamanaIndexing
+    auto medoids = FilteredVamanaIndexing(graph, alpha, L, R);
+
+    // Check if the medoids map has correct size and keys
+    TEST_CHECK(medoids.size() == 3); // One medoid per unique filter
+    TEST_CHECK(medoids.count(1.0) > 0);
+    TEST_CHECK(medoids.count(2.0) > 0);
+    TEST_CHECK(medoids.count(3.0) > 0);
+
+    // Check if the graph nodes respect the degree constraint
+    for (int i = 0; i < graph.number_of_nodes; ++i) {
+        TEST_CHECK(graph.nodes_array[i].edges.size() <= static_cast<size_t>(R));
+    }
+
+    // Check if every node has at least one neighbor (valid connectivity)
+    for (int i = 0; i < graph.number_of_nodes; ++i) {
+        TEST_CHECK(!graph.nodes_array[i].edges.empty());
+    }
+
+    // Verify bidirectional edges
+    for (int i = 0; i < graph.number_of_nodes; ++i) {
+        for (int neighbor : graph.nodes_array[i].edges) {
+            TEST_CHECK(graph.nodes_array[neighbor].edges.count(i) > 0);
+        }
+    }
+}
+TEST_LIST = {
+    {"test_euclideanDistance", test_euclideanDistance},
+    {"test_Ran_permutation", test_Ran_permutation},
+    {"test_GreedySearch", test_GreedySearch},
+    {"test_RobustPrune", test_RobustPrune},
+    {"test_VamanaIndexing", test_VamanaIndexing},
+    {"test_FilteredGreedySearch", test_FilteredGreedySearch},
+    {"test_FilteredRobustPrune", test_FilteredRobustPrune},
+    {"test_StitchedVamanaIndexing", test_StitchedVamanaIndexing},
+    {"test_FilteredVamanaIndexing", test_FilteredVamanaIndexing},
+    {NULL, NULL}
+};
