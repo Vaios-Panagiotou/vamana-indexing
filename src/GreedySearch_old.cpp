@@ -8,8 +8,8 @@
 using namespace std;
 
 pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int medoid, bool isQuery, const vector<vector<float>>& base_distances) {
-    int xq_old_index = graph.nodes_array[xq].old_index;
-    int medoid_old_index = graph.nodes_array[medoid].old_index;
+    int xq_old_index = graph.nodes_array[xq].prev_index;
+    int medoid_old_index = graph.nodes_array[medoid].prev_index;
     set<int> L_set = {medoid};   // Start with the initial node
     set<int> V;                  // Set to store visited nodes
     vector<int> result;          // To store the k nearest neighbors
@@ -29,7 +29,7 @@ pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int 
 
         // Find the closest node in L_V to the query point  
         for (int p : L_V) {
-            int p_old_index = graph.nodes_array[p].old_index;
+            int p_old_index = graph.nodes_array[p].prev_index;
             if (!isQuery) {
                 dis = base_distances[p_old_index][xq_old_index];
             } else {
@@ -45,7 +45,7 @@ pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int 
 
         // Add neighbors of p_star to L_set and to L_set_euclidean
         for (int neighbor : graph.nodes_array[p_star].edges) {
-            int neighbor_old_index = graph.nodes_array[neighbor].old_index;
+            int neighbor_old_index = graph.nodes_array[neighbor].prev_index;
             if (V.find(neighbor) == V.end()) {
                 L_set.insert(neighbor);
                 if (!isQuery) {

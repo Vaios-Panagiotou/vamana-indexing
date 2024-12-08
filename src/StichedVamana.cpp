@@ -26,7 +26,7 @@ pair<unordered_map<float, int>, Graph>StitchedVamanaIndexing(Graph& graph, float
             int node = nodes[i];
             subgraph.nodes_array[i].point = graph.nodes_array[node].point;
             subgraph.nodes_array[i].filter = graph.nodes_array[node].filter;
-            subgraph.nodes_array[i].old_index = graph.nodes_array[node].old_index;
+            subgraph.nodes_array[i].prev_index = graph.nodes_array[node].prev_index;
         }
 
 
@@ -53,9 +53,9 @@ pair<unordered_map<float, int>, Graph>StitchedVamanaIndexing(Graph& graph, float
     
     for (const auto& subgraph : multiGraph.subgraphs) {
         for (int i = 0; i < subgraph.number_of_nodes; ++i) {
-            int node = subgraph.nodes_array[i].old_index;
+            int node = subgraph.nodes_array[i].prev_index;
             for (int neighbor : subgraph.nodes_array[i].edges) {
-                int neighbor_old_index = subgraph.nodes_array[neighbor].old_index;
+                int neighbor_old_index = subgraph.nodes_array[neighbor].prev_index;
                 graph.nodes_array[node].edges.insert(neighbor_old_index);
             }
         }

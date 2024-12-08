@@ -1,2 +1,8 @@
 test
 main
+execution_times.txt
+plot_data.txt
+execution_times.png
+plot_script.gnuplot
+src/Functions.cpp
+src/main.cpp

@@ -20,7 +20,7 @@ void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R, const vec
 
         // Find the closest node (p_star) to the query node p
         for (int candidate : V) {
-            float dis = base_distances[graph.nodes_array[p].old_index][graph.nodes_array[candidate].old_index];
+            float dis = base_distances[graph.nodes_array[p].prev_index][graph.nodes_array[candidate].prev_index];
             if (dis < min_dis) {
                 min_dis = dis;
                 p_star = candidate;
@@ -37,8 +37,8 @@ void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R, const vec
         // For each candidate in V, check alpha distance condition for removal
         for (int candidate : V) {
             if (candidate != p_star) {
-                float dis_p_candidate = base_distances[graph.nodes_array[p].old_index][graph.nodes_array[candidate].old_index];
-                float dis_p_star_candidate = base_distances[graph.nodes_array[p_star].old_index][graph.nodes_array[candidate].old_index];
+                float dis_p_candidate = base_distances[graph.nodes_array[p].prev_index][graph.nodes_array[candidate].prev_index];
+                float dis_p_star_candidate = base_distances[graph.nodes_array[p_star].prev_index][graph.nodes_array[candidate].prev_index];
 
                 if (alpha * dis_p_star_candidate <= dis_p_candidate) {
                     nodes_to_erase.push_back(candidate);

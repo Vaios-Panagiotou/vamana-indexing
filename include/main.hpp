@@ -14,7 +14,7 @@ struct Node {
     vector<float> point;  // Point in the dataset
     set<int> edges;       // Outgoing edges (neighbors)
     float filter;           // Associated filter (label)
-    int old_index;         // Index of the node in the original dataset
+    int prev_index;         // Index of the node in the original dataset
 };
 
 struct Graph {

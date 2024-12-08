@@ -12,6 +12,9 @@
 #include <filesystem>
 #include <thread>
 #include "json.hpp"
+#include <limits>
+#include <utility>
+#include <set>
 namespace fs = std::filesystem;
 
 using namespace std;
@@ -175,27 +178,6 @@ void GetGroundTruth(const vector<vector<float>>& nodes, const vector<vector<floa
     }
 }
 
-
-#include <iostream>
-#include <fstream>
-#include <vector>
-#include <utility>
-#include <algorithm>
-#include <limits>
-#include <cstdint>
-
-using namespace std;
-
-#include <iostream>
-#include <fstream>
-#include <vector>
-#include <utility>
-#include <algorithm>
-#include <limits>
-#include <cstdint>
-#include <set>
-
-using namespace std;
 
 void GetGroundTruthWithFilters(const vector<vector<float>>& nodes, const vector<vector<float>>& queries, vector<vector<uint32_t>>& gt, int k = 100) {
     gt.resize(queries.size());
@@ -399,7 +381,7 @@ void testVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& ori
 }
 
 
-void testStichedVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<float>>& original_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int R, int L, float alpha, int k, const std::vector<std::vector<float>>& base_distances) {
+void testStichedVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<float>>& original_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int R, int R_STICHED,int L, float alpha, int k, const std::vector<std::vector<float>>& base_distances) {
     auto start = std::chrono::high_resolution_clock::now();
 
     std::vector<std::vector<float>> query_vectors = original_query_vectors;
@@ -407,7 +389,7 @@ void testStichedVamanaIndexing(Graph& graph, const std::vector<std::vector<float
 
 
     std::cout << "[INFO] Starting Stiched Vamana Indexing..." << std::endl;
-    auto [medoids, updatedGraph] = StitchedVamanaIndexing(graph, alpha, L, R, 30, base_distances);
+    auto [medoids, updatedGraph] = StitchedVamanaIndexing(graph, alpha, L, R, R_STICHED, base_distances);
     unordered_map<float, int> medoids2 = FindMedoid(updatedGraph, 10);
 
     int num_queries = query_vectors.size();
@@ -473,11 +455,16 @@ int main() {
     int L = config["L"];
     float alpha = config["alpha"];
     int K = config["K"];
+    int R_STICHED = config["R_STICHED"];
 
 
 
-    if (L < K){//L should be greater than K
+    if (L < K ){//L should be greater than K
         cout << "L should be greater than K" << endl;
+        return 1;
+    }
+    if (L < 180){
+        cout << "L should be greater than 180 for acceptable recall" << endl;
         return 1;
     }
     if (alpha < 1){//Alpha should be greater than 1
@@ -517,7 +504,7 @@ int main() {
     for (size_t i = 0; i < nodes.size(); ++i) {
         graph.nodes_array[i].point = std::vector<float>(nodes[i].begin() + 2, nodes[i].end());
         graph.nodes_array[i].filter = float(nodes[i][0]);
-        graph.nodes_array[i].old_index = i;
+        graph.nodes_array[i].prev_index = i;
     }
 
     std::vector<std::vector<float>> query_vectors = queries;
@@ -536,7 +523,7 @@ int main() {
 
     std::cout << "\b " << std::endl;
     testVamanaIndexing(graph, queries, nodes, ground_truth, R, L, alpha, K, base_distances);
-    testStichedVamanaIndexing(graph, queries, nodes, ground_truth, R, L, alpha, K, base_distances);
+    testStichedVamanaIndexing(graph, queries, nodes, ground_truth, R,R_STICHED, L, alpha, K, base_distances);
 
 
     return 0;
