@@ -343,17 +343,6 @@ void testVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& ori
 
     std::vector<std::vector<float>> query_vectors = original_query_vectors;
     std::vector<std::vector<float>> vectors = original_vectors;
-
-    // for (auto& query_vec : query_vectors) {
-    //     query_vec = std::vector<float>(query_vec.begin() + 4, query_vec.end());
-    // }
-
-    // for (auto& base_vec : vectors) {
-    //     base_vec = std::vector<float>(base_vec.begin() + 2, base_vec.end());
-    // }
-
-    // precomputeQueryDistances(graph, query_vectors);
-
     std::cout << "[INFO] Starting Filtered Vamana Indexing..." << std::endl;
     unordered_map<float, int> medoids = FilteredVamanaIndexing(graph, alpha, L, R);
     set<int> medoidSet;
@@ -409,55 +398,7 @@ void testVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& ori
     std::cout << "Execution time: " << duration.count() << " seconds" << std::endl;
 }
 
-    // std::vector<std::thread> threads;
-    // std::mutex mtx;
-    // int num_threads = std::thread::hardware_concurrency();
-    // std::atomic<int> correct_count(0);
-    // std::atomic<int> counter_filter(0);
-    // std::atomic<int> query_percentage(0);
 
-    // auto process_queries = [&](int start, int end) {
-    //     for (int i = start; i < end; ++i) {
-    //         if (i % (num_queries / 10) == 0 && i != 0) {
-    //             query_percentage++;
-    //             std::lock_guard<std::mutex> lock(mtx);
-    //             std::cout << "[INFO] " << (query_percentage * 10) << "% of queries processed." << std::endl;
-    //         }
-
-    //         int query_id = i;
-    //         int query_filter = original_query_vectors[i][1];
-    //         if (query_filter == -1) {
-    //             counter_filter++;
-    //         }
-
-    //         auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet);
-
-    //         std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
-    //         std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
-
-    //         std::vector<int> intersection;
-    //         std::set_intersection(
-    //             ground_truth_set.begin(), ground_truth_set.end(),
-    //             nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
-    //             std::back_inserter(intersection)
-    //         );
-
-    //         if (intersection.size() >= 0.9 * ground_truth_set.size()) {
-    //             correct_count++;
-    //         }
-    //     }
-    // };
-
-    // int queries_per_thread = num_queries / num_threads;
-    // for (int t = 0; t < num_threads; ++t) {
-    //     int start = t * queries_per_thread;
-    //     int end = (t == num_threads - 1) ? num_queries : start + queries_per_thread;
-    //     threads.emplace_back(process_queries, start, end);
-    // }
-
-    // for (auto& thread : threads) {
-    //     thread.join();
-    // }
 void testStichedVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<float>>& original_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int R, int L, float alpha, int k, const std::vector<std::vector<float>>& base_distances) {
     auto start = std::chrono::high_resolution_clock::now();
 
@@ -533,12 +474,7 @@ int main() {
     float alpha = config["alpha"];
     int K = config["K"];
 
-    // char cwd[PATH_MAX];
-    // if (getcwd(cwd, sizeof(cwd)) != NULL) {
-    //     cout << "[INFO] Current working directory: " << cwd << endl;
-    // } else {
-    //     perror("getcwd() error");
-    // }
+
 
     if (L < K){//L should be greater than K
         cout << "L should be greater than K" << endl;
