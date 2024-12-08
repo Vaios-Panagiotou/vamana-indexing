@@ -15,8 +15,6 @@ pair<unordered_map<float, int>, Graph>StitchedVamanaIndexing(Graph& graph, float
     unordered_map<float, int> medoids = FindMedoid(graph, 1);
     unordered_map<float, vector<int>> label_sets = graph.filters_to_points;
 
-    // DEBUG: Print medoids and label sets
-
 
     // Step 2: Create subgraphs and run Vamana Indexing
     for (const auto& [filter, nodes] : label_sets) {
@@ -39,7 +37,6 @@ pair<unordered_map<float, int>, Graph>StitchedVamanaIndexing(Graph& graph, float
             new_r=R_small;
         }
         modifyGraphWithRandomEdges(subgraph, new_r); // Add random edges to the subgraph
-        // DEBUG: Validate subgraph structure
 
         int medoid = findMedoid_old(subgraph);  // Get index of medoid for this filter;
         VamanaIndexing(subgraph, L_small, new_r, alpha, medoid,base_distances);
