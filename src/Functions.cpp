@@ -22,9 +22,10 @@ float euclideanDistance(const vector<float>& a, const vector<float>& b) {// Func
     return sqrt(sum); // Return the Euclidean distance
 }
 
+#include <thread>
+#include <mutex>
 
-#include <chrono>
-
+// Function to calculate the medoid of the graph using multithreading
 int findMedoid_old(Graph& graph) {
     auto start = chrono::high_resolution_clock::now(); // Start timing
 
@@ -32,15 +33,31 @@ int findMedoid_old(Graph& graph) {
     vector<float> distance_sums(num_nodes, 0.0);  // Store sum of distances for each node
     int medoid_index = -1;                         // Index of the medoid
     float min_distance_sum = numeric_limits<float>::max();  // Initialize to a very large number
+    mutex mtx;  // Mutex for thread-safe operations
 
-    // Calculate distances and populate the distance matrix
-    for (int i = 0; i < num_nodes; ++i) {
-        float sum = 0.0;
-        for (int j = 0; j < num_nodes; ++j) {
-            float dist = graph.distance_matrix[i][j];
-            sum += dist;
+    auto compute_distance_sums = [&](int start, int end) {
+        for (int i = start; i < end; ++i) {
+            float sum = 0.0;
+            for (int j = 0; j < num_nodes; ++j) {
+                float dist = graph.distance_matrix[i][j];
+                sum += dist;
+            }
+            distance_sums[i] = sum;
         }
-        distance_sums[i] = sum;
+    };
+
+    int num_threads = thread::hardware_concurrency();
+    vector<thread> threads;
+    int chunk_size = num_nodes / num_threads;
+
+    for (int t = 0; t < num_threads; ++t) {
+        int start = t * chunk_size;
+        int end = (t == num_threads - 1) ? num_nodes : start + chunk_size;
+        threads.emplace_back(compute_distance_sums, start, end);
+    }
+
+    for (auto& th : threads) {
+        th.join();
     }
 
     // Find the node with the smallest sum of distances (the medoid)
@@ -53,9 +70,44 @@ int findMedoid_old(Graph& graph) {
 
     auto end = chrono::high_resolution_clock::now(); // End timing
     chrono::duration<double> duration = end - start;
+    // cout << "Medoid found in " << duration.count() << " seconds." << endl;
 
     return medoid_index;
 }
+// Function to calculate the medoid of the graph
+#include <chrono>
+
+// int findMedoid_old(Graph& graph) {
+//     auto start = chrono::high_resolution_clock::now(); // Start timing
+
+//     int num_nodes = graph.number_of_nodes;
+//     vector<float> distance_sums(num_nodes, 0.0);  // Store sum of distances for each node
+//     int medoid_index = -1;                         // Index of the medoid
+//     float min_distance_sum = numeric_limits<float>::max();  // Initialize to a very large number
+
+//     // Calculate distances and populate the distance matrix
+//     for (int i = 0; i < num_nodes; ++i) {
+//         float sum = 0.0;
+//         for (int j = 0; j < num_nodes; ++j) {
+//             float dist = graph.distance_matrix[i][j];
+//             sum += dist;
+//         }
+//         distance_sums[i] = sum;
+//     }
+
+//     // Find the node with the smallest sum of distances (the medoid)
+//     for (int i = 0; i < num_nodes; ++i) {
+//         if (distance_sums[i] < min_distance_sum) {
+//             min_distance_sum = distance_sums[i];
+//             medoid_index = i;
+//         }
+//     }
+
+//     auto end = chrono::high_resolution_clock::now(); // End timing
+//     chrono::duration<double> duration = end - start;
+
+//     return medoid_index;
+// }
 
 void modifyGraphWithRandomEdges(Graph& graph, int R) {
     // Check if the graph has more than one node
@@ -96,7 +148,10 @@ void buildFiltersToPoints(Graph& graph) {
     }
 
 }
+// Function to precompute distances between graph nodes and query vectors
 
+#include <thread>
+#include <mutex>
 
 #include <chrono>
 
@@ -108,14 +163,29 @@ void precomputeQueryDistances(Graph& graph, const vector<vector<float>>& query_v
 
     graph.query_distance_matrix.resize(num_nodes, vector<float>(num_queries, -1.0));
 
-    for (int i = 0; i < num_nodes; ++i) {
-        for (int j = 0; j < num_queries; ++j) {
-            // Only compute if the distance hasn't been calculated yet
-            if (graph.query_distance_matrix[i][j] == -1.0) {
-                float dist = euclideanDistance(graph.nodes_array[i].point, query_vectors[j]);
-                graph.query_distance_matrix[i][j] = dist;
+    auto compute_distances = [&](int start, int end) {
+        for (int i = start; i < end; ++i) {
+            for (int j = 0; j < num_queries; ++j) {
+                if (graph.query_distance_matrix[i][j] == -1.0) {
+                    float dist = euclideanDistance(graph.nodes_array[i].point, query_vectors[j]);
+                    graph.query_distance_matrix[i][j] = dist;
+                }
             }
         }
+    };
+
+    int num_threads = thread::hardware_concurrency();
+    vector<thread> threads;
+    int chunk_size = num_nodes / num_threads;
+
+    for (int t = 0; t < num_threads; ++t) {
+        int start = t * chunk_size;
+        int end = (t == num_threads - 1) ? num_nodes : start + chunk_size;
+        threads.emplace_back(compute_distances, start, end);
+    }
+
+    for (auto& th : threads) {
+        th.join();
     }
 
     auto end = chrono::high_resolution_clock::now(); // End timing
@@ -123,28 +193,42 @@ void precomputeQueryDistances(Graph& graph, const vector<vector<float>>& query_v
     cout << "Query distances precomputed successfully in " << duration.count() << " seconds." << endl;
 }
 
-// Function to precompute distances between graph nodes and base vectors
 vector<vector<float>> precomputebaseDistances(Graph& graph, const vector<vector<float>>& base_vectors) {
     auto start = chrono::high_resolution_clock::now(); // Start timing
 
     int num_nodes = graph.number_of_nodes;
     int num_queries = base_vectors.size();
 
-    // Resize distance_matrix to match the number of queries
     vector<vector<float>> distance_matrix(num_nodes, vector<float>(num_queries, -1.0));
     graph.distance_matrix.resize(num_nodes, vector<float>(num_queries, -1.0));
-    for (int i = 0; i < num_nodes; ++i) {
-        for (int j = 0; j < num_queries; ++j) {
-            // Only compute if the distance hasn't been calculated yet
-            if (distance_matrix[i][j] == -1.0) {
-                float dist = euclideanDistance(graph.nodes_array[i].point, base_vectors[j]);
-                distance_matrix[i][j] = dist;
-            }
-            if (graph.distance_matrix[i][j] == -1.0) {
-                float dist = euclideanDistance(graph.nodes_array[i].point, base_vectors[j]);
-                graph.distance_matrix[i][j] = dist;
+
+    auto compute_distances = [&](int start, int end) {
+        for (int i = start; i < end; ++i) {
+            for (int j = 0; j < num_queries; ++j) {
+                if (distance_matrix[i][j] == -1.0) {
+                    float dist = euclideanDistance(graph.nodes_array[i].point, base_vectors[j]);
+                    distance_matrix[i][j] = dist;
+                }
+                if (graph.distance_matrix[i][j] == -1.0) {
+                    float dist = euclideanDistance(graph.nodes_array[i].point, base_vectors[j]);
+                    graph.distance_matrix[i][j] = dist;
+                }
             }
         }
+    };
+
+    int num_threads = thread::hardware_concurrency();
+    vector<thread> threads;
+    int chunk_size = num_nodes / num_threads;
+
+    for (int t = 0; t < num_threads; ++t) {
+        int start = t * chunk_size;
+        int end = (t == num_threads - 1) ? num_nodes : start + chunk_size;
+        threads.emplace_back(compute_distances, start, end);
+    }
+
+    for (auto& th : threads) {
+        th.join();
     }
 
     auto end = chrono::high_resolution_clock::now(); // End timing
@@ -153,6 +237,62 @@ vector<vector<float>> precomputebaseDistances(Graph& graph, const vector<vector<
 
     return distance_matrix;
 }
+
+// #include <chrono>
+
+// void precomputeQueryDistances(Graph& graph, const vector<vector<float>>& query_vectors) {
+//     auto start = chrono::high_resolution_clock::now(); // Start timing
+
+//     int num_nodes = graph.number_of_nodes;
+//     int num_queries = query_vectors.size();
+
+//     graph.query_distance_matrix.resize(num_nodes, vector<float>(num_queries, -1.0));
+
+//     for (int i = 0; i < num_nodes; ++i) {
+//         for (int j = 0; j < num_queries; ++j) {
+//             // Only compute if the distance hasn't been calculated yet
+//             if (graph.query_distance_matrix[i][j] == -1.0) {
+//                 float dist = euclideanDistance(graph.nodes_array[i].point, query_vectors[j]);
+//                 graph.query_distance_matrix[i][j] = dist;
+//             }
+//         }
+//     }
+
+//     auto end = chrono::high_resolution_clock::now(); // End timing
+//     chrono::duration<double> duration = end - start;
+//     cout << "Query distances precomputed successfully in " << duration.count() << " seconds." << endl;
+// }
+
+// // Function to precompute distances between graph nodes and base vectors
+// vector<vector<float>> precomputebaseDistances(Graph& graph, const vector<vector<float>>& base_vectors) {
+//     auto start = chrono::high_resolution_clock::now(); // Start timing
+
+//     int num_nodes = graph.number_of_nodes;
+//     int num_queries = base_vectors.size();
+
+//     // Resize distance_matrix to match the number of queries
+//     vector<vector<float>> distance_matrix(num_nodes, vector<float>(num_queries, -1.0));
+//     graph.distance_matrix.resize(num_nodes, vector<float>(num_queries, -1.0));
+//     for (int i = 0; i < num_nodes; ++i) {
+//         for (int j = 0; j < num_queries; ++j) {
+//             // Only compute if the distance hasn't been calculated yet
+//             if (distance_matrix[i][j] == -1.0) {
+//                 float dist = euclideanDistance(graph.nodes_array[i].point, base_vectors[j]);
+//                 distance_matrix[i][j] = dist;
+//             }
+//             if (graph.distance_matrix[i][j] == -1.0) {
+//                 float dist = euclideanDistance(graph.nodes_array[i].point, base_vectors[j]);
+//                 graph.distance_matrix[i][j] = dist;
+//             }
+//         }
+//     }
+
+//     auto end = chrono::high_resolution_clock::now(); // End timing
+//     chrono::duration<double> duration = end - start;
+//     cout << "Base distances precomputed successfully in " << duration.count() << " seconds." << endl;
+
+//     return distance_matrix;
+// }
 
 void ReadBin(const std::string& filepath, std::vector<std::vector<float>>& data) {
     std::ifstream infile(filepath, std::ios::binary);

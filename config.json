@@ -3,5 +3,8 @@
     "L": 200,
     "alpha": 1.1,
     "K": 100,
-    "R_STICHED":30
+    "R_STICHED":30,
+    "source_file": "dummy-data.bin",
+    "query_file": "dummy-queries.bin",
+    "gt_file": "ground_truth.bin"
 }
