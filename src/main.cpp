@@ -26,7 +26,10 @@ fs::path getExecutableDir() {
     fs::path exePath = fs::current_path();
     return exePath;
 }
-
+void errExit(const std::string& message) {
+    std::cerr << "Error: " << message << std::endl;  // Print the error message
+    exit(EXIT_FAILURE);  // Terminate the program with failure status
+}
 void convertGroundTruthBinaryToText(const std::string& binaryFilename, const std::string& textFilename) {
     std::ifstream binaryFile(binaryFilename, std::ios::binary);
     std::ofstream textFile(textFilename);
@@ -669,10 +672,164 @@ void evaluateStitchedGroundTruth(const Graph& graph, const std::vector<std::vect
 
 
 
+void SaveGraph(const Graph& graph, const std::string& filename) {
+    int graphSize;
+
+    // Create and open the binary file
+    std::ofstream outFile(filename, std::ios::binary);
+    if (!outFile) {
+        std::cerr << "Error opening file." << std::endl;
+        return;
+    }
+
+    graphSize = graph.number_of_nodes;
+
+    // Write the number of vertices
+    outFile.write(reinterpret_cast<const char*>(&graphSize), sizeof(graphSize));
+
+    // For each vertex in the graph, write the relevant data
+    for (const Node& node : graph.nodes_array) {
+        // Write the previous index (this corresponds to the original dataset index)
+        outFile.write(reinterpret_cast<const char*>(&node.prev_index), sizeof(node.prev_index));
+
+        // Write the filter (label)
+        outFile.write(reinterpret_cast<const char*>(&node.filter), sizeof(node.filter));
+
+        // Write the coordinates size
+        int coordSize = node.point.size();
+        outFile.write(reinterpret_cast<const char*>(&coordSize), sizeof(coordSize));
+        // Write the coordinates (point data)
+        outFile.write(reinterpret_cast<const char*>(node.point.data()), sizeof(float) * coordSize);
+
+        // Write the number of neighbors (edges)
+        int neighborCount = node.edges.size();
+        outFile.write(reinterpret_cast<const char*>(&neighborCount), sizeof(neighborCount));
+        // Write all the neighbors
+        for (int neighbor : node.edges) {
+            outFile.write(reinterpret_cast<const char*>(&neighbor), sizeof(neighbor));
+        }
+    }
+
+    // Write the distance_matrix size and data
+    int distanceMatrixSize = graph.distance_matrix.size();
+    outFile.write(reinterpret_cast<const char*>(&distanceMatrixSize), sizeof(distanceMatrixSize));
+    for (const auto& row : graph.distance_matrix) {
+        outFile.write(reinterpret_cast<const char*>(row.data()), sizeof(float) * row.size());
+    }
+
+    // Write the query_distance_matrix size and data
+    int queryDistanceMatrixSize = graph.query_distance_matrix.size();
+    outFile.write(reinterpret_cast<const char*>(&queryDistanceMatrixSize), sizeof(queryDistanceMatrixSize));
+    for (const auto& row : graph.query_distance_matrix) {
+        int rowSize = row.size();  // Ensure row size is consistent
+        outFile.write(reinterpret_cast<const char*>(&rowSize), sizeof(rowSize));  // Write row size
+        if (rowSize > 0) {
+            outFile.write(reinterpret_cast<const char*>(row.data()), sizeof(float) * rowSize);
+        }
+    }
+
+    // Close the file
+    outFile.close();
+}
 
 
 
 
+Graph LoadGraph(const std::string& filename, int graphSize, int dimension) {
+    // Open the binary file
+    std::ifstream inFile(filename, std::ios::binary);
+    if (!inFile) {
+        std::cerr << "Error opening file." << std::endl;
+        return Graph(0, 0, 0);  // Return an empty graph if the file can't be opened
+    }
+
+    // Initialize the graph with the given size and dimension
+    Graph graph(graphSize, 0, dimension);  // Assuming '0' for out-degree, modify if needed
+
+    // Read the number of vertices
+    int numNodes;
+    inFile.read(reinterpret_cast<char*>(&numNodes), sizeof(numNodes));
+    if (numNodes != graphSize) {
+        std::cerr << "Graph size mismatch." << std::endl;
+        return Graph(0, 0, 0);  // Return an empty graph in case of mismatch
+    }
+
+    // For each vertex in the graph, read the relevant data
+    for (int i = 0; i < graphSize; ++i) {
+        Node node;
+
+        // Read the previous index (this corresponds to the original dataset index)
+        inFile.read(reinterpret_cast<char*>(&node.prev_index), sizeof(node.prev_index));
+
+        // Read the filter (label)
+        inFile.read(reinterpret_cast<char*>(&node.filter), sizeof(node.filter));
+
+        // Read the coordinates size
+        int coordSize;
+        inFile.read(reinterpret_cast<char*>(&coordSize), sizeof(coordSize));
+        node.point.resize(coordSize);
+        // Read the coordinates (point data)
+        inFile.read(reinterpret_cast<char*>(node.point.data()), sizeof(float) * coordSize);
+
+        // Read the number of neighbors (edges)
+        int neighborCount;
+        inFile.read(reinterpret_cast<char*>(&neighborCount), sizeof(neighborCount));
+        // Read all the neighbors
+        node.edges.clear();  // Clear any existing neighbors
+        for (int j = 0; j < neighborCount; ++j) {
+            int neighbor;
+            inFile.read(reinterpret_cast<char*>(&neighbor), sizeof(neighbor));
+            node.edges.insert(neighbor);  // Insert the neighbor index into the set
+        }
+
+        // Update the graph's node
+        graph.nodes_array[i] = node;
+    }
+
+    // Read the distance_matrix size and data
+    int distanceMatrixSize;
+    inFile.read(reinterpret_cast<char*>(&distanceMatrixSize), sizeof(distanceMatrixSize));
+    graph.distance_matrix.resize(distanceMatrixSize, std::vector<float>(distanceMatrixSize));
+    for (auto& row : graph.distance_matrix) {
+        inFile.read(reinterpret_cast<char*>(row.data()), sizeof(float) * row.size());
+    }
+
+    // Read the query_distance_matrix size and data
+    int queryDistanceMatrixSize;
+    inFile.read(reinterpret_cast<char*>(&queryDistanceMatrixSize), sizeof(queryDistanceMatrixSize));
+    graph.query_distance_matrix.resize(queryDistanceMatrixSize);
+    for (auto& row : graph.query_distance_matrix) {
+        int rowSize;
+        inFile.read(reinterpret_cast<char*>(&rowSize), sizeof(rowSize));  // Read row size
+        row.resize(rowSize);
+        if (rowSize > 0) {
+            inFile.read(reinterpret_cast<char*>(row.data()), sizeof(float) * rowSize);
+        }
+    }
+
+    // Close the file
+    inFile.close();
+
+    // Set the number of nodes and dimension
+    graph.number_of_nodes = graphSize;
+    graph.dimension = dimension;
+
+    // Return the loaded graph
+    return graph;
+}
+
+void PrintGraphStats(const Graph& graph, const std::string& graph_name) {
+    std::cout << "[DEBUG] " << graph_name << " Stats:" << std::endl;
+    std::cout << "  - Number of Nodes: " << graph.nodes_array.size() << std::endl;
+    for (int i = 0; i < std::min(5, static_cast<int>(graph.nodes_array.size())); ++i) {
+        std::cout << "  - Node " << i << ": Edges = ";
+        for (int neighbor : graph.nodes_array[i].edges) {
+            std::cout << neighbor << " ";
+        }
+        std::cout << ", Filter = " << graph.nodes_array[i].filter << std::endl;
+    }
+    std::cout << "----------------------------------" << std::endl;
+}
 int main() {
         // Read configuration from JSON file
     fs::path configFilePath = getExecutableDir() / "config.json";
@@ -690,7 +847,6 @@ int main() {
     int L = config["L"];
     float alpha = config["alpha"];
     int K = config["K"];
-
 
     if (L < K){//L should be greater than K
         cout << "L should be greater than K" << endl;
@@ -750,9 +906,61 @@ int main() {
     for (auto& base_vec : vectors) {
         base_vec = std::vector<float>(base_vec.begin() + 2, base_vec.end());
     }
-
+    int graphSize = graph.number_of_nodes;
+    
     precomputeQueryDistances(graph, query_vectors);
     auto base_distances = precomputebaseDistances(graph, vectors);
+
+
+    auto [medoidSet, medoids] = runFilteredVamanaIndexing(graph, queries, R, L, alpha);
+    std::string filename = "saved_graph.bin";
+    SaveGraph(graph, filename); 
+    Graph loadedGraph = LoadGraph(filename, graphSize, dimension);
+    // Print some data of the original graph
+    std::cout << "Original Graph Data:" << std::endl;
+    for (int i = 0; i < std::min(5, graphSize); ++i) {
+        const Node& node = graph.nodes_array[i];
+        std::cout << "Node " << i << ": prev_index=" << node.prev_index << ", filter=" << node.filter << ", point=[";
+        for (const auto& coord : node.point) {
+            std::cout << coord << " ";
+        }
+        std::cout << "], edges=[";
+        for (const auto& edge : node.edges) {
+            std::cout << edge << " ";
+        }
+        std::cout << "]" << std::endl;
+    }
+
+    // Print some data of the loaded graph
+    std::cout << "Loaded Graph Data:" << std::endl;
+    for (int i = 0; i < std::min(5, graphSize); ++i) {
+        const Node& node = loadedGraph.nodes_array[i];
+        std::cout << "Node " << i << ": prev_index=" << node.prev_index << ", filter=" << node.filter << ", point=[";
+        for (const auto& coord : node.point) {
+            std::cout << coord << " ";
+        }
+        std::cout << "], edges=[";
+        for (const auto& edge : node.edges) {
+            std::cout << edge << " ";
+        }
+        std::cout << "]" << std::endl;
+    }
+    PrintGraphStats(graph, "In-Memory Graph");
+    PrintGraphStats(loadedGraph, "Loaded Graph");
+    evaluateGroundTruth(graph, queries, ground_truth, L, K, medoidSet,medoids);
+    }
+
+    // auto [stitchedMedoidSet, stitchedMedoids] = runStitchedVamanaIndexing(graph, queries, R, L, alpha, base_distances);
+    // evaluateStitchedGroundTruth(graph, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
+
+
+
+
+
+
+
+
+
     // modifyGraphWithRandomEdges(graph, R); // Add random edges to the subgraph
 
     // std::cout << "\b " << std::endl;
@@ -767,18 +975,6 @@ int main() {
     // auto end_stitched = std::chrono::high_resolution_clock::now();
     // std::chrono::duration<double> duration_stitched = end_stitched - start_stitched;
     // std::cout << "Stitched Vamana Indexing Execution time: " << duration_stitched.count() << " seconds" << std::endl;
-
-    auto [medoidSet, medoids] = runFilteredVamanaIndexing(graph, queries, R, L, alpha);
-    evaluateGroundTruth(graph, queries, ground_truth, L, K, medoidSet,medoids);
-
-    auto [stitchedMedoidSet, stitchedMedoids] = runStitchedVamanaIndexing(graph, queries, R, L, alpha, base_distances);
-    evaluateStitchedGroundTruth(graph, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
-
-
-
-
-
-
 
 
     // auto start_vamana_non_threaded = std::chrono::high_resolution_clock::now();
@@ -836,11 +1032,4 @@ int main() {
     //     int ret = system("gnuplot plot_script.gnuplot");
     //     if (ret != 0) {
     //         std::cerr << "Failed to execute gnuplot script." << std::endl;
-    //     }
-    // } else {
-    //     std::cerr << "Failed to open gnuplot script file for writing." << std::endl;
-    // }
-
-
-    return 0;
-}
+    

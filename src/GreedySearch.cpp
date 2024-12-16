@@ -18,6 +18,17 @@ pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int
     set<int> L_V = {}; // Nodes in L_set not visited
     set<pair<float, int>> sorted_candidates; // For pruning
 
+    // Print the first 5 data points of the query distance matrix
+    if (graph.query_distance_matrix.empty()) {
+        cout << "Query distance matrix is empty." << endl;
+    } else {
+        for (int i = 0; i < 5 && i < static_cast<int>(graph.query_distance_matrix.size()); ++i) {
+            for (int j = 0; j < 5 && j < static_cast<int>(graph.query_distance_matrix[i].size()); ++j) {
+                cout << graph.query_distance_matrix[i][j] << " ";
+            }
+            cout << endl;
+        }
+    }
     // Add medoids to L_set if they match the filter
     for (const auto& medoid : medoids) {
         if (medoid.first == filter || filter == -1) {
