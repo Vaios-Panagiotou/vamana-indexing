@@ -31,7 +31,7 @@ struct Graph {
         : R(out_degree), number_of_nodes(num_nodes), dimension(dim) {
         nodes_array.resize(num_nodes);  // Resize vector for nodes
         distance_matrix.resize(num_nodes, vector<float>(num_nodes, -1.0));  // Initialize distance matrix
-        query_distance_matrix.resize(num_nodes, vector<float>(num_nodes, -1.0));  // Initialize query distance matrix
+        // query_distance_matrix.resize(num_nodes, vector<float>(num_nodes, -1.0));  // Initialize query distance matrix
     }
 };
 
