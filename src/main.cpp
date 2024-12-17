@@ -136,7 +136,6 @@ Graph random_vamana(vector<vector<float>> vectors, int R) {
     return graph;
 }
 
-
 void testVamanaIndexing(int R, int L, float alpha, int k) {
 
 
@@ -233,6 +232,150 @@ void testVamanaIndexing(int R, int L, float alpha, int k) {
     cout << "Accuracy: " << accuracy << "%" << endl;
     cout << "===== End of Test =====" << endl;
 }
+std::pair<Graph, int> runVamanaIndexing(const std::vector<std::vector<float>>& base_vectors, int R, int L, float alpha) {
+    std::cout << "[INFO] Starting Vamana Indexing..." << std::endl;
+
+    // Step 1: Create a random Vamana graph
+    std::cout << "[INFO] Creating random Vamana graph with R = " << R << " ..." << std::endl;
+    Graph graph = random_vamana(base_vectors, R);
+    std::cout << "[INFO] Graph created with " << graph.number_of_nodes << " nodes." << std::endl;
+
+    // Step 2: Perform Vamana Indexing
+    auto start = std::chrono::high_resolution_clock::now();
+    int medoid = findMedoid(graph);
+    VamanaIndexing(graph, L, R, alpha, medoid);
+    auto end = std::chrono::high_resolution_clock::now();
+
+    // Execution time
+    std::chrono::duration<double> elapsed = end - start;
+    std::cout << "[INFO] Vamana Indexing completed in " << elapsed.count() << " seconds." << std::endl;
+
+    // Graph statistics
+    int total_edges = 0;
+    for (const auto& node : graph.nodes_array) {
+        total_edges += node.edges.size();
+    }
+    double avg_edges = static_cast<double>(total_edges) / graph.number_of_nodes;
+
+    std::cout << "[INFO] Graph has " << total_edges << " total edges." << std::endl;
+    std::cout << "[INFO] Average number of edges per node: " << avg_edges << std::endl;
+
+    return {graph, medoid};
+}
+
+void evaluateGroundTruth(Graph& graph, const std::vector<std::vector<float>>& query_vectors, 
+                         const std::vector<std::vector<int>>& ground_truth, int L, int k, int medoid) {
+    std::cout << "[INFO] Starting Ground Truth Evaluation..." << std::endl;
+
+    auto start = std::chrono::high_resolution_clock::now();
+
+    int correct_count = 0;
+    int total_queries = query_vectors.size();
+    precomputeQueryDistances(graph, query_vectors);
+    for (size_t i = 0; i < query_vectors.size(); ++i) {
+        if (i % (total_queries / 10) == 0 && i != 0) {
+            std::cout << "[INFO] " << (i * 100) / total_queries << "% of queries processed." << std::endl;
+        }
+
+        // Perform Greedy Search
+        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, i, k, L, medoid, true);
+
+        // Check accuracy
+        std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
+        std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
+
+        std::vector<int> intersection;
+        std::set_intersection(ground_truth_set.begin(), ground_truth_set.end(),
+                              nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
+                              std::back_inserter(intersection));
+
+        if (intersection.size() >= 0.9 * ground_truth_set.size()) {
+            correct_count++;
+        }
+    }
+
+    float accuracy = (static_cast<float>(correct_count) / total_queries) * 100.0;
+    std::cout << "[INFO] Ground Truth Evaluation Complete." << std::endl;
+
+    if (accuracy >= 90.0) {
+        std::cout << "\033[32m[INFO] Accuracy: " << accuracy << "%\033[0m" << std::endl; // Green text
+    } else {
+        std::cout << "\033[31m[INFO] Accuracy: " << accuracy << "%\033[0m" << std::endl; // Red text
+    }
+
+    auto end = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> duration = end - start;
+    std::cout << "Execution time: " << duration.count() << " seconds" << std::endl;
+}
+
+
+void SaveGraph(const Graph& graph, const std::string& filename) {
+    std::ofstream outFile(filename, std::ios::binary);
+    if (!outFile) {
+        std::cerr << "Error opening file for saving." << std::endl;
+        return;
+    }
+
+    // Save graph size
+    outFile.write(reinterpret_cast<const char*>(&graph.number_of_nodes), sizeof(graph.number_of_nodes));
+
+    // Save nodes
+    for (const Node& node : graph.nodes_array) {
+        int point_size = node.point.size();
+        outFile.write(reinterpret_cast<const char*>(&point_size), sizeof(point_size));
+        outFile.write(reinterpret_cast<const char*>(node.point.data()), sizeof(float) * point_size);
+
+        int edges_size = node.edges.size();
+        outFile.write(reinterpret_cast<const char*>(&edges_size), sizeof(edges_size));
+        for (int edge : node.edges) {
+            outFile.write(reinterpret_cast<const char*>(&edge), sizeof(edge));
+        }
+    }
+
+
+
+    outFile.close();
+}
+
+
+
+
+
+Graph LoadGraph(const std::string& filename, int graphSize, int dimension) {
+    std::ifstream inFile(filename, std::ios::binary);
+    if (!inFile) {
+        std::cerr << "Error opening file for loading." << std::endl;
+        return Graph(0, 0, 0);
+    }
+
+    Graph graph(graphSize, 0, dimension);
+
+    // Load graph size
+    int num_nodes;
+    inFile.read(reinterpret_cast<char*>(&num_nodes), sizeof(num_nodes));
+
+    for (int i = 0; i < num_nodes; ++i) {
+        Node node;
+        int point_size, edges_size;
+
+        inFile.read(reinterpret_cast<char*>(&point_size), sizeof(point_size));
+        node.point.resize(point_size);
+        inFile.read(reinterpret_cast<char*>(node.point.data()), sizeof(float) * point_size);
+
+        inFile.read(reinterpret_cast<char*>(&edges_size), sizeof(edges_size));
+        for (int j = 0; j < edges_size; ++j) {
+            int edge;
+            inFile.read(reinterpret_cast<char*>(&edge), sizeof(edge));
+            node.edges.insert(edge);
+        }
+
+        graph.nodes_array[i] = node;
+    }
+
+    inFile.close();
+    return graph;
+}
+
 
 int main() {
     // Read configuration from JSON file
@@ -272,8 +415,31 @@ int main() {
         return 1;
     }
 
+    fs::path base_dir = getExecutableDir() / "data/siftsmall";
+    fs::path inputFile = base_dir / "siftsmall_base.fvecs";
+    fs::path queryFile = base_dir / "siftsmall_query.fvecs";
+    fs::path groundTruthFile = base_dir / "siftsmall_groundtruth.ivecs";
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
+    // Step 1: Read input data
+    std::vector<std::vector<float>> base_vectors = fvecs_read(inputFile);
+    std::vector<std::vector<float>> query_vectors = fvecs_read(queryFile);
+    std::vector<std::vector<int>> ground_truth = ivecs_read(groundTruthFile);
 
-    testVamanaIndexing(R,L,alpha,K);//Test the Vamana Indexing
+    // Step 2: Run Vamana Indexing
+    auto [graph, medoid] = runVamanaIndexing(base_vectors, R, L, alpha);
+    std::string filename = "saved_graph.bin";
+    // Step 3: Save Graph
+    SaveGraph(graph, filename);
+    cout << "[INFO] Graph saved to file." << endl;
+    // Step 3.5: Load Graph (for testing purposes)
+    Graph loadedGraph = LoadGraph(filename, base_vectors.size(), base_vectors[0].size());
+    std::cout << "[INFO] Graph loaded from file with " << loadedGraph.number_of_nodes << " nodes." << std::endl;
+    // Step 4: Evaluate Ground Truth
+    evaluateGroundTruth(loadedGraph, query_vectors, ground_truth, L, K, medoid);
+
     return 0;
+
+    // testVamanaIndexing(R,L,alpha,K);//Test the Vamana Indexing
+    // return 0;
 }
