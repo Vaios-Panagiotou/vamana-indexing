@@ -325,199 +325,7 @@ void SaveGroundTruth(const std::vector<std::vector<uint32_t>>& gt, const std::st
     outfile.close();
 }
 
-void testVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<float>>& original_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int R, int L, float alpha, int k, const std::vector<std::vector<float>>& base_distances) {
-    auto start = std::chrono::high_resolution_clock::now();
 
-    std::vector<std::vector<float>> query_vectors = original_query_vectors;
-    std::vector<std::vector<float>> vectors = original_vectors;
-    std::cout << "[INFO] Starting Filtered Vamana Indexing..." << std::endl;
-    unordered_map<float, int> medoids = FilteredVamanaIndexing(graph, alpha, L, R);
-    set<int> medoidSet;
-    for (const auto& pair : medoids) {
-        medoidSet.insert(pair.second);
-    }
-
-    int num_queries = query_vectors.size();
-    int correct_count = 0;
-    int counter_filter = 0;
-    int query_percentage=0;
-    for (int i = 0; i < num_queries; i++) {
-        
-        if (i % (num_queries / 10) == 0 && i != 0) {
-            query_percentage++;
-            std::cout << "[INFO] " << (query_percentage * 10) << "% of queries processed." << std::endl;
-        }
-        
-
-        int query_id = i;
-        int query_filter = original_query_vectors[i][1];
-        if (query_filter == -1) {
-            counter_filter++;
-        }
-
-        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet);
-
-        std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
-        std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
-        std::vector<int> nearest_neighbors_vec(nearest_neighbors_set.begin(), nearest_neighbors_set.end());
-
-        std::vector<int> intersection;
-        std::set_intersection(
-            nearest_neighbors_vec.begin(), nearest_neighbors_vec.end(),
-            nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
-            std::back_inserter(intersection)
-        );
-
-        if (intersection.size() >= 0.9 * ground_truth_set.size()) {
-            correct_count++;
-        }
-    }
-
-    float correct_percentage = (correct_count * 100.0) / num_queries;
-    if (correct_percentage >= 90.0) {
-        std::cout << "\033[32m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Green text
-    } else {
-        std::cout << "\033[31m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Red text
-    }
-
-
-    auto end = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> duration = end - start;
-    std::cout << "Execution time: " << duration.count() << " seconds" << std::endl;
-}
-void testStichedVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<float>>& original_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int R, int L, float alpha, int k, const std::vector<std::vector<float>>& base_distances) {
-    auto start = std::chrono::high_resolution_clock::now();
-
-    std::vector<std::vector<float>> query_vectors = original_query_vectors;
-    std::vector<std::vector<float>> vectors = original_vectors;
-
-
-    std::cout << "[INFO] Starting Stiched Vamana Indexing..." << std::endl;
-    auto [medoids, updatedGraph] = StitchedVamanaIndexing(graph, alpha, L, R, 30, base_distances);
-    unordered_map<float, int> medoids2 = FindMedoid(updatedGraph, 10);
-
-    int num_queries = query_vectors.size();
-    int correct_count = 0;
-    set<int> medoidSet;
-    for (const auto& pair : medoids2) {
-        medoidSet.insert(pair.second);
-    }
-    int query_percentage=0;
-
-    for (int i = 0; i < num_queries; ++i) {
-        if (i % (num_queries / 10) == 0 && i != 0) {
-            query_percentage++;
-            std::cout << "[INFO] " << (query_percentage * 10) << "% of queries processed." << std::endl;
-        }
-
-        int query_id = i;
-        int query_filter = original_query_vectors[i][1];
-
-        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(updatedGraph, query_id, k, L, medoids2, query_filter, true, medoidSet);
-
-        std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
-        std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
-
-        std::vector<int> intersection;
-        std::set_intersection(
-            ground_truth_set.begin(), ground_truth_set.end(),
-            nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
-            std::back_inserter(intersection)
-        );
-
-        if (intersection.size() >= 0.9 * ground_truth_set.size()) {
-            correct_count++;
-        }
-    }
-    std::cout << "[INFO] 100% of queries processed." << std::endl;
-    float correct_percentage = (correct_count * 100.0) / num_queries;
-    if (correct_percentage >= 90.0) {
-        std::cout << "\033[32m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Green text
-    } else {
-        std::cout << "\033[31m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Red text
-    }
-
-    auto end = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> duration = end - start;
-    std::cout << "Execution time: " << duration.count() << " seconds" << std::endl;
-}
-
-
-void testVamanaIndexing_threading(Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<float>>& original_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int R, int L, float alpha, int k, const std::vector<std::vector<float>>& base_distances) {
-    auto start = std::chrono::high_resolution_clock::now();
-
-    std::vector<std::vector<float>> query_vectors = original_query_vectors;
-    std::vector<std::vector<float>> vectors = original_vectors;
-    std::cout << "[INFO] Starting Filtered Vamana Indexing..." << std::endl;
-    unordered_map<float, int> medoids = FilteredVamanaIndexing(graph, alpha, L, R);
-    set<int> medoidSet;
-    for (const auto& pair : medoids) {
-        medoidSet.insert(pair.second);
-    }
-
-    int num_queries = query_vectors.size();
-    std::vector<std::thread> threads;
-    std::mutex mtx;
-    int num_threads = std::thread::hardware_concurrency();
-    std::atomic<int> correct_count(0);
-    std::atomic<int> counter_filter(0);
-    std::atomic<int> query_percentage(0);
-
-    auto process_queries = [&](int start, int end) {
-        for (int i = start; i < end; ++i) {
-            if (i % (num_queries / 10) == 0 && i != 0) {
-                query_percentage++;
-                std::lock_guard<std::mutex> lock(mtx);
-                std::cout << "[INFO] " << (query_percentage * 10) << "% of queries processed." << std::endl;
-            }
-
-            int query_id = i;
-            int query_filter = original_query_vectors[i][1];
-            if (query_filter == -1) {
-                counter_filter++;
-            }
-
-            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet);
-
-            std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
-            std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
-
-            std::vector<int> intersection;
-            std::set_intersection(
-                ground_truth_set.begin(), ground_truth_set.end(),
-                nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
-                std::back_inserter(intersection)
-            );
-
-            if (intersection.size() >= 0.9 * ground_truth_set.size()) {
-                correct_count++;
-            }
-        }
-    };
-
-    int queries_per_thread = num_queries / num_threads;
-    for (int t = 0; t < num_threads; ++t) {
-        int start = t * queries_per_thread;
-        int end = (t == num_threads - 1) ? num_queries : start + queries_per_thread;
-        threads.emplace_back(process_queries, start, end);
-    }
-
-    for (auto& thread : threads) {
-        thread.join();
-    }
-
-    float correct_percentage = (correct_count * 100.0) / num_queries;
-    if (correct_percentage >= 90.0) {
-        std::cout << "\033[32m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Green text
-    } else {
-        std::cout << "\033[31m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Red text
-    }
-
-
-    auto end = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> duration = end - start;
-    std::cout << "Execution time: " << duration.count() << " seconds" << std::endl;
-}
 
 std::pair<set<int>, unordered_map<float, int>> runFilteredVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, int R, int L, float alpha) {
     std::cout << "[INFO] Starting Filtered Vamana Indexing..." << std::endl;
@@ -529,7 +337,7 @@ std::pair<set<int>, unordered_map<float, int>> runFilteredVamanaIndexing(Graph& 
     return {medoidSet, medoids};
 }
 
-void evaluateGroundTruth(const Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int L, int k, const set<int>& medoidSet,unordered_map<float, int>& medoids) {
+void evaluateGroundTruth(Graph& graph,const std::vector<std::vector<float>>&query_vectors, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int L, int k, const set<int>& medoidSet,unordered_map<float, int>& medoids) {
     auto start = std::chrono::high_resolution_clock::now();
 
     int num_queries = original_query_vectors.size();
@@ -554,7 +362,8 @@ void evaluateGroundTruth(const Graph& graph, const std::vector<std::vector<float
                 counter_filter++;
             }
 
-            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet);
+            vector<float> distances = precomputeSingularQueryDistances(graph, query_vectors[i]);
+            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet,distances);
 
             std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
             std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
@@ -606,7 +415,7 @@ std::pair<set<int>, unordered_map<float, int>> runStitchedVamanaIndexing(Graph& 
     return {medoidSet, medoids2};
 }
 
-void evaluateStitchedGroundTruth(const Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int L, int k, const set<int>& medoidSet, unordered_map<float, int>& medoids) {
+void evaluateStitchedGroundTruth(Graph& graph,const std::vector<std::vector<float>>&query_vectors, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int L, int k, const set<int>& medoidSet, unordered_map<float, int>& medoids) {
     auto start = std::chrono::high_resolution_clock::now();
 
     int num_queries = original_query_vectors.size();
@@ -627,7 +436,8 @@ void evaluateStitchedGroundTruth(const Graph& graph, const std::vector<std::vect
             int query_id = i;
             int query_filter = original_query_vectors[i][1];
 
-            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet);
+            vector<float> distances = precomputeSingularQueryDistances(graph, query_vectors[i]);
+            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet,distances);
 
             std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
             std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
@@ -852,7 +662,7 @@ int main() {
     }
     int graphSize = graph.number_of_nodes;
     
-    precomputeQueryDistances(graph, query_vectors);
+    // precomputeQueryDistances(graph, query_vectors);
     auto base_distances = precomputebaseDistances(graph, vectors);
 
 
@@ -861,7 +671,7 @@ int main() {
     SaveGraph(graph, filename); 
     Graph loadedGraph = LoadGraph(filename, graphSize, dimension);
 
-    evaluateGroundTruth(loadedGraph, queries, ground_truth, L, K, medoidSet,medoids);
+    evaluateGroundTruth(loadedGraph,query_vectors, queries, ground_truth, L, K, medoidSet,medoids);
     
 
     auto [stitchedMedoidSet, stitchedMedoids] = runStitchedVamanaIndexing(loadedGraph, queries, R, L, alpha, base_distances);
@@ -870,7 +680,7 @@ int main() {
     std::string filename_stiched = "saved_stiched_graph.bin";
     SaveGraph(graph, filename_stiched); 
     Graph loaded_stiched_Graph = LoadGraph(filename, graphSize, dimension);
-    evaluateStitchedGroundTruth(loaded_stiched_Graph, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
+    evaluateStitchedGroundTruth(loaded_stiched_Graph,query_vectors, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
 }
 
 

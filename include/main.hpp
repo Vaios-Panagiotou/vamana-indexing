@@ -54,7 +54,7 @@ struct MultiGraph {
                             /* Calls for the functions */
 void ReadQueryBin(const std::string& filepath, uint32_t num_dimensions, std::vector<std::vector<float>>& data);
 void FilteredRobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R);
-pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int k, int L, const unordered_map<float, int>& medoids, float filter,bool isQuery,const set<int>& medoid_set);
+pair<vector<int>, set<int>> FilteredGreedySearch(Graph& graph, int xq, int k, int L, const unordered_map<float, int>& medoids, float filter, bool isQuery, const set<int>& medoid_set, const vector<float>& query_vector);
 unordered_map<float, int> FilteredVamanaIndexing(Graph& graph, float alpha, int L, int R) ;  // Function to perform Filtered Vamana Indexing 
 void buildFiltersToPoints(Graph& graph);  // Function to build the filters_to_points map
 unordered_map<float, int> FindMedoid(Graph& graph, int sample_size);
@@ -70,5 +70,6 @@ void precomputeQueryDistances(Graph& graph, const vector<vector<float>>& query_v
 vector<vector<float>> precomputebaseDistances(Graph& graph, const vector<vector<float>>& base_vectors);
 void modifyGraphWithRandomEdges(Graph& graph, int R);
 int findMedoid_old(Graph& graph);
+vector<float> precomputeSingularQueryDistances(Graph& graph, const vector<float>& query_vector) ;
 
 #endif // MAIN_HPP

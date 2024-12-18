@@ -1,15 +1,17 @@
 #include <iostream>
-#include <iostream>
 #include <vector>
 #include <set>
 #include <unordered_map>
 #include <algorithm>
 #include <limits>
+#include <chrono>
 #include "main.hpp"
 
 using namespace std;
 
-pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int k, int L, const unordered_map<float, int>& medoids, float filter, bool isQuery, const set<int>& medoid_set) 
+
+
+pair<vector<int>, set<int>> FilteredGreedySearch(Graph& graph, int xq, int k, int L, const unordered_map<float, int>& medoids, float filter, bool isQuery, const set<int>& medoid_set, const vector<float>& query_vector) 
 {
     set<int> L_set = {}; // Nodes to evaluate
     set<int> V; // Nodes already visited
@@ -18,24 +20,15 @@ pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int
     set<int> L_V = {}; // Nodes in L_set not visited
     set<pair<float, int>> sorted_candidates; // For pruning
 
-    // // Print the first 5 data points of the query distance matrix
-    // if (graph.query_distance_matrix.empty()) {
-    //     cout << "Query distance matrix is empty." << endl;
-    // } else {
-    //     for (int i = 0; i < 5 && i < static_cast<int>(graph.query_distance_matrix.size()); ++i) {
-    //         for (int j = 0; j < 5 && j < static_cast<int>(graph.query_distance_matrix[i].size()); ++j) {
-    //             cout << graph.query_distance_matrix[i][j] << " ";
-    //         }
-    //         cout << endl;
-    //     }
-    // }
-    // Add medoids to L_set if they match the filter
+    vector<float> precomputed_distances=query_vector;
+
+
     for (const auto& medoid : medoids) {
         if (medoid.first == filter || filter == -1) {
             L_set.insert(medoid.second);
             float dist;
             if (isQuery) {
-                dist = graph.query_distance_matrix[medoid.second][xq];
+                dist = precomputed_distances[medoid.second];
             } else {
                 dist = graph.distance_matrix[medoid.second][xq];
             }
@@ -54,7 +47,7 @@ pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int
         for (int candidate : L_V) {
             float dist;
             if (isQuery) {
-                dist = graph.query_distance_matrix[candidate][xq];
+                dist = precomputed_distances[candidate];
             } else {
                 dist = graph.distance_matrix[candidate][xq];
             }
@@ -74,7 +67,7 @@ pair<vector<int>, set<int>> FilteredGreedySearch(const Graph& graph, int xq, int
                 L_set.insert(neighbor);
                 float neighbor_dist;
                 if (isQuery) {
-                    neighbor_dist = graph.query_distance_matrix[neighbor][xq];
+                    neighbor_dist = precomputed_distances[neighbor];
                 } else {
                     neighbor_dist = graph.distance_matrix[neighbor][xq];
                 }

@@ -233,11 +233,28 @@ vector<vector<float>> precomputebaseDistances(Graph& graph, const vector<vector<
 
     auto end = chrono::high_resolution_clock::now(); // End timing
     chrono::duration<double> duration = end - start;
-    cout << "Base distances precomputed successfully in " << duration.count() << " seconds." << endl;
+    cout << "Starting the programm"<< endl;
 
     return distance_matrix;
 }
+vector<float> precomputeSingularQueryDistances(Graph& graph, const vector<float>& query_vector) {
+    auto start = chrono::high_resolution_clock::now(); // Start timing
 
+    int num_nodes = graph.number_of_nodes;
+    vector<float> distances(num_nodes, -1.0);
+
+    for (int i = 0; i < num_nodes; ++i) {
+        // Only compute if the distance hasn't been calculated yet
+        if (distances[i] == -1.0) {
+            float dist = euclideanDistance(graph.nodes_array[i].point, query_vector);
+            distances[i] = dist;
+        }
+    }
+
+    auto end = chrono::high_resolution_clock::now(); // End timing
+
+    return distances;
+}
 // #include <chrono>
 
 // void precomputeQueryDistances(Graph& graph, const vector<vector<float>>& query_vectors) {

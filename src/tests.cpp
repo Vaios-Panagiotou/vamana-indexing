@@ -66,7 +66,7 @@ void test_Ran_permutation() {
 void setup_dummy_graph(Graph &graph) {
     graph.nodes_array.resize(3);
     for (int i = 0; i < 3; ++i) {
-        graph.nodes_array[i].old_index = i;
+        graph.nodes_array[i].prev_index = i;
     }
     graph.nodes_array[0].point = {0.0, 0.0};
     graph.nodes_array[1].point = {1.0, 1.0};
