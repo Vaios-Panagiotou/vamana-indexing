@@ -8,13 +8,13 @@
 
 using namespace std;
 
-pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int medoid,bool isQuery) {
+pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int medoid,bool isQuery, const vector<float>& query_vector) {
     set<int> L_set = {medoid};  // Start with the initial node
     set<int> V;                  // Set to store visited nodes
     vector<int> result;          // To store the k nearest neighbors
     set<pair<int, float>> L_set_euclidean = {{medoid, 0.0}};  // To store the distances of nodes in L_set
     set<int> L_V = {medoid};     // Stores nodes in L_set not yet in V
-
+    vector<float> precomputed_distances=query_vector;
     // Start the search loop
     while (!L_V.empty()) {
         float dis;
@@ -27,7 +27,7 @@ pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int 
                 dis = graph.distance_matrix[p][xq];
             }
             else{
-                dis = graph.query_distance_matrix[p][xq];
+                dis = precomputed_distances[p];
             }
             if (dis < min_distance) {
                 min_distance = dis;
@@ -46,7 +46,7 @@ pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int 
                     L_set_euclidean.insert({neighbor, graph.distance_matrix[neighbor][xq]});
                 }
                 else{
-                L_set_euclidean.insert({neighbor, graph.query_distance_matrix[neighbor][xq]});
+                L_set_euclidean.insert({neighbor, precomputed_distances[neighbor]});
                 }
             }
         }

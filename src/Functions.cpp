@@ -53,3 +53,20 @@ vector<int> Ran_permutation(int n) {// Function to generate a random permutation
 
     return Nums; // Return the vector with the random order numbers
 }
+
+vector<float> precomputeSingularQueryDistances(Graph& graph, const vector<float>& query_vector) {
+
+    int num_nodes = graph.number_of_nodes;
+    vector<float> distances(num_nodes, -1.0);
+
+    for (int i = 0; i < num_nodes; ++i) {
+        // Only compute if the distance hasn't been calculated yet
+        if (distances[i] == -1.0) {
+            float dist = euclideanDistance(graph.nodes_array[i].point, query_vector);
+            distances[i] = dist;
+        }
+    }
+
+
+    return distances;
+}

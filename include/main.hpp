@@ -42,5 +42,6 @@ int findMedoid(Graph& graph); // Function to calculate the medoid of the graph
 vector<vector<float>> fvecs_read(const string& filename);  
 void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R);
 void fvecs_read_and_populate_graph(const string& filename, int R);  
-pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int medoid,bool isQuery);  
+pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int medoid,bool isQuery, const vector<float>& query_vector) ;  
+vector<float> precomputeSingularQueryDistances(Graph& graph, const vector<float>& query_vector);
 #endif // MAIN_HPP

@@ -27,8 +27,8 @@ void VamanaIndexing(Graph &graph, int L, int R, float alpha,int s) {
         int node = perm[i];
 
         
-
-        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, node, 1, L, s,false);
+        vector<float> query_vector; // Create an empty vector
+        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, node, 1, L, s,false,query_vector);
         // Prune the neighbor list of the current node
         RobustPrune(graph, node, visited_nodes, alpha, R);
         // Refine neighbors for each node in the pruned set

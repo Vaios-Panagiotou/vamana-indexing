@@ -136,102 +136,102 @@ Graph random_vamana(vector<vector<float>> vectors, int R) {
     return graph;
 }
 
-void testVamanaIndexing(int R, int L, float alpha, int k) {
+// void testVamanaIndexing(int R, int L, float alpha, int k) {
 
 
-    /////////////////////////////       CHANGE THOSE FILE PATHS TO YOUR LIKING      //////////////////////////////////////////////////
-    fs::path base_dir = getExecutableDir() / "data/siftsmall"; // Adjust based on where you expect files
+//     /////////////////////////////       CHANGE THOSE FILE PATHS TO YOUR LIKING      //////////////////////////////////////////////////
+//     fs::path base_dir = getExecutableDir() / "data/siftsmall"; // Adjust based on where you expect files
 
-    fs::path inputFile = base_dir / "siftsmall_base.fvecs";
-    fs::path queryFile = base_dir / "siftsmall_query.fvecs";
-    fs::path groundTruthFile = base_dir / "siftsmall_groundtruth.ivecs";
+//     fs::path inputFile = base_dir / "siftsmall_base.fvecs";
+//     fs::path queryFile = base_dir / "siftsmall_query.fvecs";
+//     fs::path groundTruthFile = base_dir / "siftsmall_groundtruth.ivecs";
 
-    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
 
-    // Read the vectors from the files
+//     // Read the vectors from the files
     
-    cout << "===== Starting Vamana Indexing Test =====" << endl;
+//     cout << "===== Starting Vamana Indexing Test =====" << endl;
 
-    // Step 1: Read vectors from files
-    cout << "[INFO] Reading vectors from base file: " << inputFile << endl;
-    vector<vector<float>> vectors = fvecs_read(inputFile);
-    cout << "[INFO] Number of base vectors: " << vectors.size() << endl;
+//     // Step 1: Read vectors from files
+//     cout << "[INFO] Reading vectors from base file: " << inputFile << endl;
+//     vector<vector<float>> vectors = fvecs_read(inputFile);
+//     cout << "[INFO] Number of base vectors: " << vectors.size() << endl;
 
-    cout << "[INFO] Reading vectors from query file: " << queryFile << endl;
-    vector<vector<float>> query_vectors = fvecs_read(queryFile);
-    cout << "[INFO] Number of query vectors: " << query_vectors.size() << endl;
+//     cout << "[INFO] Reading vectors from query file: " << queryFile << endl;
+//     vector<vector<float>> query_vectors = fvecs_read(queryFile);
+//     cout << "[INFO] Number of query vectors: " << query_vectors.size() << endl;
 
-    cout << "[INFO] Reading ground truth from file: " << groundTruthFile << endl;
-    vector<vector<int>> ground_truth = ivecs_read(groundTruthFile);
-    cout << "[INFO] Number of ground truth entries: " << ground_truth.size() << endl;
+//     cout << "[INFO] Reading ground truth from file: " << groundTruthFile << endl;
+//     vector<vector<int>> ground_truth = ivecs_read(groundTruthFile);
+//     cout << "[INFO] Number of ground truth entries: " << ground_truth.size() << endl;
 
-    // Create a random Vamana graph 
+//     // Create a random Vamana graph 
 
-    cout << "\n[INFO] Creating random Vamana graph with R = " << R << " ..." << endl;
+//     cout << "\n[INFO] Creating random Vamana graph with R = " << R << " ..." << endl;
     
-    Graph graph = random_vamana(vectors, R);
-    cout << "[INFO] Graph created with " << graph.number_of_nodes << " nodes." << endl;
+//     Graph graph = random_vamana(vectors, R);
+//     cout << "[INFO] Graph created with " << graph.number_of_nodes << " nodes." << endl;
 
  
-    cout << "\n[INFO] Starting VamanaIndexing with L = " << L << " ..." << endl;
-    clock_t start_time = clock();
-    int medoid = findMedoid(graph);
-    VamanaIndexing(graph, L, R, alpha,medoid);
-    clock_t end_time = clock();
-    double elapsed_time = double(end_time - start_time) / CLOCKS_PER_SEC;
-    cout << "[INFO] VamanaIndexing completed in " << elapsed_time << " seconds." << endl;
+//     cout << "\n[INFO] Starting VamanaIndexing with L = " << L << " ..." << endl;
+//     clock_t start_time = clock();
+//     int medoid = findMedoid(graph);
+//     VamanaIndexing(graph, L, R, alpha,medoid);
+//     clock_t end_time = clock();
+//     double elapsed_time = double(end_time - start_time) / CLOCKS_PER_SEC;
+//     cout << "[INFO] VamanaIndexing completed in " << elapsed_time << " seconds." << endl;
 
-    // Print the number of nodes and edges in the graph
-    int total_edges = 0;
-    for (const auto& node : graph.nodes_array) {
-        total_edges += node.edges.size();
-    }
-    double average_edges_per_node = static_cast<double>(total_edges) / graph.number_of_nodes;
-    cout << "\n[INFO] Graph has " << total_edges << " total edges." << endl;
-    cout << "[INFO] Average number of edges per node: " << average_edges_per_node << endl;
-    // Print the average number of edges per node
-    precomputeQueryDistances(graph, query_vectors);
-    // Test the graph with query vectors and compare with ground truth
-    int correct_count = 0;
-    int total_queries = query_vectors.size();
+//     // Print the number of nodes and edges in the graph
+//     int total_edges = 0;
+//     for (const auto& node : graph.nodes_array) {
+//         total_edges += node.edges.size();
+//     }
+//     double average_edges_per_node = static_cast<double>(total_edges) / graph.number_of_nodes;
+//     cout << "\n[INFO] Graph has " << total_edges << " total edges." << endl;
+//     cout << "[INFO] Average number of edges per node: " << average_edges_per_node << endl;
+//     // Print the average number of edges per node
+//     precomputeQueryDistances(graph, query_vectors);
+//     // Test the graph with query vectors and compare with ground truth
+//     int correct_count = 0;
+//     int total_queries = query_vectors.size();
 
-    for (size_t i = 0; i < query_vectors.size(); ++i) {
-        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, i, k, L,medoid,true);
-        cout << "\n[Query " << i + 1 << "] Finding " << k << " nearest neighbors..." << endl;
+//     for (size_t i = 0; i < query_vectors.size(); ++i) {
+//         auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, i, k, L,medoid,true);
+//         cout << "\n[Query " << i + 1 << "] Finding " << k << " nearest neighbors..." << endl;
 
-        // Count how many of the nearest neighbors match the ground truth
-        int match_count = 0;
-        for (size_t j = 0; j < nearest_neighbors.size(); ++j) {
-            int neighbor = nearest_neighbors[j];
-            for (size_t k = 0; k < ground_truth[i].size(); ++k) {
-                if (ground_truth[i][k] == neighbor) {
-                    match_count++;
-                    break;
-                }
-            }
-        }
+//         // Count how many of the nearest neighbors match the ground truth
+//         int match_count = 0;
+//         for (size_t j = 0; j < nearest_neighbors.size(); ++j) {
+//             int neighbor = nearest_neighbors[j];
+//             for (size_t k = 0; k < ground_truth[i].size(); ++k) {
+//                 if (ground_truth[i][k] == neighbor) {
+//                     match_count++;
+//                     break;
+//                 }
+//             }
+//         }
 
-        // Print the number of correct neighbors for this query
-        cout << "[Query " << i + 1 << "] Correct matches: " << match_count << " out of " << k << endl;
+//         // Print the number of correct neighbors for this query
+//         cout << "[Query " << i + 1 << "] Correct matches: " << match_count << " out of " << k << endl;
 
-        // If more than 90% of the neighbors match, consider it correct
-        if (match_count >= 0.9 * k) {
-            correct_count++;
-        }
-    }
+//         // If more than 90% of the neighbors match, consider it correct
+//         if (match_count >= 0.9 * k) {
+//             correct_count++;
+//         }
+//     }
 
-    // Print the overall accuracy
-    double accurac2y = (static_cast<double>(correct_count) / total_queries) * 100.0;
-    cout << "Accuracy of Vamana Indexing: " << accurac2y << "%" << endl;
-    // Final accuracy report
-    double accuracy = (static_cast<double>(correct_count) / query_vectors.size()) * 100.0;
-    cout << "\n===== Vamana Indexing Test Summary =====" << endl;
-    cout << "Total Queries: " << query_vectors.size() << endl;
-    cout << "Accuracy: " << accuracy << "%" << endl;
-    cout << "===== End of Test =====" << endl;
-}
+//     // Print the overall accuracy
+//     double accurac2y = (static_cast<double>(correct_count) / total_queries) * 100.0;
+//     cout << "Accuracy of Vamana Indexing: " << accurac2y << "%" << endl;
+//     // Final accuracy report
+//     double accuracy = (static_cast<double>(correct_count) / query_vectors.size()) * 100.0;
+//     cout << "\n===== Vamana Indexing Test Summary =====" << endl;
+//     cout << "Total Queries: " << query_vectors.size() << endl;
+//     cout << "Accuracy: " << accuracy << "%" << endl;
+//     cout << "===== End of Test =====" << endl;
+// }
 std::pair<Graph, int> runVamanaIndexing(const std::vector<std::vector<float>>& base_vectors, int R, int L, float alpha) {
     std::cout << "[INFO] Starting Vamana Indexing..." << std::endl;
 
@@ -271,14 +271,15 @@ void evaluateGroundTruth(Graph& graph, const std::vector<std::vector<float>>& qu
 
     int correct_count = 0;
     int total_queries = query_vectors.size();
-    precomputeQueryDistances(graph, query_vectors);
+    // precomputeQueryDistances(graph, query_vectors);
     for (size_t i = 0; i < query_vectors.size(); ++i) {
         if (i % (total_queries / 10) == 0 && i != 0) {
             std::cout << "[INFO] " << (i * 100) / total_queries << "% of queries processed." << std::endl;
         }
 
         // Perform Greedy Search
-        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, i, k, L, medoid, true);
+        vector<float> distances = precomputeSingularQueryDistances(graph, query_vectors[i]);
+        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, i, k, L, medoid, true,distances);
 
         // Check accuracy
         std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
