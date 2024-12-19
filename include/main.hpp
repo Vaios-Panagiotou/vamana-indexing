@@ -62,14 +62,15 @@ void ReadBin(const std::string& filepath, std::vector<std::vector<float>>& data)
 float euclideanDistance(const vector<float>& a, const vector<float>& b);  
 void ReadGroundTruthBinaryFile(const std::string& filepath, std::vector<std::vector<uint32_t>>& ground_truth);
 vector<int> Ran_permutation(int n);
-void VamanaIndexing(Graph &graph, int L, int R, float alpha,int s, vector<vector<float>> base_distances) ;
-pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int medoid, bool isQuery, const vector<vector<float>>& base_distances);
-void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R, const vector<vector<float>>& base_distances);
-pair<unordered_map<float, int>, Graph>StitchedVamanaIndexing(Graph& graph, float alpha, int L_small, int R_small, int R_stitched, vector<vector<float>> base_distances);
+void VamanaIndexing(Graph &graph, int L, int R, float alpha,int s,Graph &main_graph) ;
+pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int medoid, bool isQuery, const vector<float>& query_vector);
+void RobustPrune(Graph& graph, int p, set<int>& V, float alpha, int R,Graph &main_graph) ;
+pair<unordered_map<float, int>, Graph> StitchedVamanaIndexing(Graph& graph, float alpha, int L_small, int R_small, int R_stitched);
 void precomputeQueryDistances(Graph& graph, const vector<vector<float>>& query_vectors);
 vector<vector<float>> precomputebaseDistances(Graph& graph, const vector<vector<float>>& base_vectors);
 void modifyGraphWithRandomEdges(Graph& graph, int R);
 int findMedoid_old(Graph& graph);
 vector<float> precomputeSingularQueryDistances(Graph& graph, const vector<float>& query_vector) ;
+string generateKey(int a, int b) ;
 
 #endif // MAIN_HPP

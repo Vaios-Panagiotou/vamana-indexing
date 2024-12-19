@@ -7,18 +7,17 @@
 
 using namespace std;
 
-pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int medoid, bool isQuery, const vector<vector<float>>& base_distances) {
-    int xq_old_index = graph.nodes_array[xq].prev_index;
+pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int L, int medoid, bool isQuery, const vector<float>& query_vector) {
+    // int xq_old_index = graph.nodes_array[xq].prev_index;
     int medoid_old_index = graph.nodes_array[medoid].prev_index;
     set<int> L_set = {medoid};   // Start with the initial node
     set<int> V;                  // Set to store visited nodes
     vector<int> result;          // To store the k nearest neighbors
     set<pair<int, float>> L_set_euclidean;
-    if (!isQuery) {
-        L_set_euclidean.insert({medoid, base_distances[medoid_old_index][xq_old_index]});
-    } else {
-        L_set_euclidean.insert({medoid, graph.query_distance_matrix[medoid_old_index][xq_old_index]});
-    }
+    vector<float> precomputed_distances=query_vector;
+
+    L_set_euclidean.insert({medoid, precomputed_distances[medoid_old_index]});
+    
     set<int> L_V = {medoid};     // Stores nodes in L_set not yet in V
 
     // Start the search loop
@@ -30,11 +29,9 @@ pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int 
         // Find the closest node in L_V to the query point  
         for (int p : L_V) {
             int p_old_index = graph.nodes_array[p].prev_index;
-            if (!isQuery) {
-                dis = base_distances[p_old_index][xq_old_index];
-            } else {
-                dis = graph.query_distance_matrix[p_old_index][xq_old_index];
-            }
+
+            dis = precomputed_distances[p_old_index];
+            
             if (dis < min_distance) {
                 min_distance = dis;
                 p_star = p;
@@ -48,11 +45,9 @@ pair<vector<int>, set<int>> GreedySearch(const Graph& graph, int xq, int k, int 
             int neighbor_old_index = graph.nodes_array[neighbor].prev_index;
             if (V.find(neighbor) == V.end()) {
                 L_set.insert(neighbor);
-                if (!isQuery) {
-                    L_set_euclidean.insert({neighbor, base_distances[neighbor_old_index][xq_old_index]});
-                } else {
-                    L_set_euclidean.insert({neighbor, graph.query_distance_matrix[neighbor_old_index][xq_old_index]});
-                }
+
+                L_set_euclidean.insert({neighbor, precomputed_distances[neighbor_old_index]});
+                
             }
         }
         // Prune L_set to the closest L nodes if it exceeds L

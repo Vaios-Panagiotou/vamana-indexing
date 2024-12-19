@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <limits>  // For std::numeric_limits
 // Main Vamana Indexing Algorithm Implementation
-void VamanaIndexing(Graph &graph, int L, int R, float alpha,int s, vector<vector<float>> base_distances) {
+void VamanaIndexing(Graph &graph, int L, int R, float alpha,int s,Graph &main_graph) {
     int num_nodes = graph.number_of_nodes;
     
     // Initialize with a given medoid (or compute if necessary)
@@ -20,11 +20,11 @@ void VamanaIndexing(Graph &graph, int L, int R, float alpha,int s, vector<vector
     for (int i = 0; i < num_nodes; ++i) {
         int node = perm[i];
 
-        
-
-        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, node, 1, L, s,false,base_distances);
+        int node_prev_index = graph.nodes_array[node].prev_index;
+        vector<float> distances = precomputeSingularQueryDistances(main_graph, main_graph.nodes_array[node_prev_index].point);
+        auto [nearest_neighbors, visited_nodes] = GreedySearch(graph, node, 1, L, s,true,distances);
         // Prune the neighbor list of the current node
-        RobustPrune(graph, node, visited_nodes, alpha, R,base_distances);
+        RobustPrune(graph, node, visited_nodes, alpha, R,main_graph);
         // Refine neighbors for each node in the pruned set
         for (int neighbor : graph.nodes_array[node].edges) {
             set<int> combined_neighbors = {node};
@@ -32,7 +32,7 @@ void VamanaIndexing(Graph &graph, int L, int R, float alpha,int s, vector<vector
 
             // Apply RobustPrune if the combined_neighbors size exceeds the threshold
             if (static_cast<int>(combined_neighbors.size()) > R) {
-            RobustPrune(graph, neighbor, combined_neighbors, alpha, R,base_distances);
+            RobustPrune(graph, neighbor, combined_neighbors, alpha, R,main_graph);
             } else {
             // Add the current node if not already present in the neighbor's list
             if (find(graph.nodes_array[neighbor].edges.begin(),

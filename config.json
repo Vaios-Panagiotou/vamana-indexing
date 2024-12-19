@@ -6,5 +6,5 @@
     "R_STICHED":30,
     "source_file": "dummy-data.bin",
     "query_file": "dummy-queries.bin",
-    "gt_file": "ground_truth.bin"
+    "gt_file": "ground_truth_filtered.bin"
 }

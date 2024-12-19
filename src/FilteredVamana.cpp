@@ -41,8 +41,8 @@ unordered_map<float, int> FilteredVamanaIndexing(Graph& graph, float alpha, int 
             }
 
             // Perform filtered greedy search using the filter's medoid
-            vector<float> query_vector; // Create an empty vector
-            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, node, 0, L, medoids, filter, false, medoidSet, query_vector);
+            vector<float> distances = precomputeSingularQueryDistances(graph, graph.nodes_array[node].point);
+            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, node, 0, L, medoids, filter, true, medoidSet, distances);
             
 
             // Run FilteredRobustPrune on node

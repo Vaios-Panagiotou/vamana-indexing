@@ -230,7 +230,7 @@ void GetGroundTruthWithFilters(const vector<vector<float>>& nodes, const vector<
     }
 
     // Saving the results to a .bin file
-    ofstream outFile("ground_truth.bin", ios::binary);
+    ofstream outFile("ground_truth_filtered.bin", ios::binary);
     if (!outFile) {
         cerr << "Error opening file for writing!" << endl;
         return;
@@ -337,7 +337,12 @@ std::pair<set<int>, unordered_map<float, int>> runFilteredVamanaIndexing(Graph& 
     return {medoidSet, medoids};
 }
 
-void evaluateGroundTruth(Graph& graph,const std::vector<std::vector<float>>&query_vectors, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int L, int k, const set<int>& medoidSet,unordered_map<float, int>& medoids) {
+void evaluateGroundTruth(Graph& graph, const std::vector<std::vector<float>>& query_vectors, 
+                         const std::vector<std::vector<float>>& original_query_vectors, 
+                         const std::vector<std::vector<uint32_t>>& ground_truth, 
+                         int L, int k, const set<int>& medoidSet, 
+                         unordered_map<float, int>& medoids) {
+
     auto start = std::chrono::high_resolution_clock::now();
 
     int num_queries = original_query_vectors.size();
@@ -345,8 +350,11 @@ void evaluateGroundTruth(Graph& graph,const std::vector<std::vector<float>>&quer
     std::mutex mtx;
     int num_threads = std::thread::hardware_concurrency();
     std::atomic<int> correct_count(0);
-    std::atomic<int> counter_filter(0);
     std::atomic<int> query_percentage(0);
+
+    // Variables for time tracking
+    int filter_neg1_count = 0, other_filter_count = 0;
+    double filter_neg1_total_time = 0.0, other_filter_total_time = 0.0;
 
     auto process_queries = [&](int start, int end) {
         for (int i = start; i < end; ++i) {
@@ -358,12 +366,26 @@ void evaluateGroundTruth(Graph& graph,const std::vector<std::vector<float>>&quer
 
             int query_id = i;
             int query_filter = original_query_vectors[i][1];
-            if (query_filter == -1) {
-                counter_filter++;
-            }
+
+            // Start timing for this query
+            auto query_start = std::chrono::high_resolution_clock::now();
 
             vector<float> distances = precomputeSingularQueryDistances(graph, query_vectors[i]);
-            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet,distances);
+            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet, distances);
+
+            // End timing for this query
+            auto query_end = std::chrono::high_resolution_clock::now();
+            std::chrono::duration<double> query_duration = query_end - query_start;
+
+            if (query_filter == -1) {
+                std::lock_guard<std::mutex> lock(mtx);
+                filter_neg1_total_time += query_duration.count();
+                filter_neg1_count++;
+            } else {
+                std::lock_guard<std::mutex> lock(mtx);
+                other_filter_total_time += query_duration.count();
+                other_filter_count++;
+            }
 
             std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
             std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
@@ -392,6 +414,14 @@ void evaluateGroundTruth(Graph& graph,const std::vector<std::vector<float>>&quer
         thread.join();
     }
 
+    // Calculate average times
+    double avg_filter_neg1_time = filter_neg1_count > 0 ? filter_neg1_total_time / filter_neg1_count : 0.0;
+    double avg_other_filter_time = other_filter_count > 0 ? other_filter_total_time / other_filter_count : 0.0;
+
+    // Print the results
+    std::cout << "[INFO] Average time for filter -1 nodes: " << avg_filter_neg1_time << " seconds" << std::endl;
+    std::cout << "[INFO] Average time for other filtered nodes: " << avg_other_filter_time << " seconds" << std::endl;
+
     float correct_percentage = (correct_count * 100.0) / num_queries;
     if (correct_percentage >= 90.0) {
         std::cout << "\033[32m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Green text
@@ -404,9 +434,9 @@ void evaluateGroundTruth(Graph& graph,const std::vector<std::vector<float>>&quer
     std::cout << "Execution time: " << duration.count() << " seconds" << std::endl;
 }
 
-std::pair<set<int>, unordered_map<float, int>> runStitchedVamanaIndexing(Graph& graph, const std::vector<std::vector<float>>& original_query_vectors, int R, int L, float alpha, const std::vector<std::vector<float>>& base_distances) {
+std::pair<set<int>, unordered_map<float, int>> runStitchedVamanaIndexing(Graph& graph, int R, int L, float alpha) {
     std::cout << "[INFO] Starting Stitched Vamana Indexing..." << std::endl;
-    auto [medoids, updatedGraph] = StitchedVamanaIndexing(graph, alpha, L, R, 30, base_distances);
+    auto [medoids, updatedGraph] = StitchedVamanaIndexing(graph, alpha, L, R, 30);
     unordered_map<float, int> medoids2 = FindMedoid(updatedGraph, 10);
     set<int> medoidSet;
     for (const auto& pair : medoids2) {
@@ -415,7 +445,11 @@ std::pair<set<int>, unordered_map<float, int>> runStitchedVamanaIndexing(Graph& 
     return {medoidSet, medoids2};
 }
 
-void evaluateStitchedGroundTruth(Graph& graph,const std::vector<std::vector<float>>&query_vectors, const std::vector<std::vector<float>>& original_query_vectors, const std::vector<std::vector<uint32_t>>& ground_truth, int L, int k, const set<int>& medoidSet, unordered_map<float, int>& medoids) {
+void evaluateStitchedGroundTruth(Graph& graph, const std::vector<std::vector<float>>& query_vectors,
+                                 const std::vector<std::vector<float>>& original_query_vectors,
+                                 const std::vector<std::vector<uint32_t>>& ground_truth,
+                                 int L, int k, const set<int>& medoidSet, 
+                                 unordered_map<float, int>& medoids) {
     auto start = std::chrono::high_resolution_clock::now();
 
     int num_queries = original_query_vectors.size();
@@ -424,6 +458,10 @@ void evaluateStitchedGroundTruth(Graph& graph,const std::vector<std::vector<floa
     int num_threads = std::thread::hardware_concurrency();
     std::atomic<int> correct_count(0);
     std::atomic<int> query_percentage(0);
+
+    // Variables for time tracking
+    int filter0_count = 0, other_filter_count = 0;
+    double filter0_total_time = 0.0, other_filter_total_time = 0.0;
 
     auto process_queries = [&](int start, int end) {
         for (int i = start; i < end; ++i) {
@@ -436,8 +474,25 @@ void evaluateStitchedGroundTruth(Graph& graph,const std::vector<std::vector<floa
             int query_id = i;
             int query_filter = original_query_vectors[i][1];
 
+            // Start timing for this query
+            auto query_start = std::chrono::high_resolution_clock::now();
+
             vector<float> distances = precomputeSingularQueryDistances(graph, query_vectors[i]);
-            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet,distances);
+            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet, distances);
+
+            // End timing for this query
+            auto query_end = std::chrono::high_resolution_clock::now();
+            std::chrono::duration<double> query_duration = query_end - query_start;
+
+            if (query_filter == 0) {
+                std::lock_guard<std::mutex> lock(mtx);
+                filter0_total_time += query_duration.count();
+                filter0_count++;
+            } else {
+                std::lock_guard<std::mutex> lock(mtx);
+                other_filter_total_time += query_duration.count();
+                other_filter_count++;
+            }
 
             std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
             std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
@@ -466,6 +521,15 @@ void evaluateStitchedGroundTruth(Graph& graph,const std::vector<std::vector<floa
         thread.join();
     }
     std::cout << "[INFO] 100% of queries processed." << std::endl;
+
+    // Calculate averages
+    double avg_filter0_time = filter0_count > 0 ? filter0_total_time / filter0_count : 0.0;
+    double avg_other_filter_time = other_filter_count > 0 ? other_filter_total_time / other_filter_count : 0.0;
+
+    // Print the results
+    std::cout << "[INFO] Average time for filter 0 nodes: " << avg_filter0_time << " seconds" << std::endl;
+    std::cout << "[INFO] Average time for other filtered nodes: " << avg_other_filter_time << " seconds" << std::endl;
+
     float correct_percentage = (correct_count * 100.0) / num_queries;
     if (correct_percentage >= 90.0) {
         std::cout << "\033[32m[INFO] Percentage of correct nodes: " << correct_percentage << "%\033[0m" << std::endl; // Green text
@@ -477,6 +541,7 @@ void evaluateStitchedGroundTruth(Graph& graph,const std::vector<std::vector<floa
     std::chrono::duration<double> duration = end - start;
     std::cout << "Execution time: " << duration.count() << " seconds" << std::endl;
 }
+
 
 
 
@@ -636,6 +701,10 @@ int main() {
     ReadQueryBin(query_path, num_query_dimensions, queries);
     std::cout << "Loaded " << queries.size() << " query vectors from " << query_path << "\n";
 
+    // vector<vector<uint32_t>> gt;
+    // GetGroundTruthWithFilters(nodes, queries, gt, K);
+    // SaveGroundTruth(gt, "filtered_ground_truth.bin");
+
     std::vector<std::vector<uint32_t>> ground_truth;
     ReadGroundTruthBinaryFile(gt_path, ground_truth);
     std::cout << "Loaded " << ground_truth.size() << " ground truth entries from " << gt_path << "\n";
@@ -663,7 +732,7 @@ int main() {
     int graphSize = graph.number_of_nodes;
     
     // precomputeQueryDistances(graph, query_vectors);
-    auto base_distances = precomputebaseDistances(graph, vectors);
+    // auto base_distances = precomputebaseDistances(graph, vectors);
 
 
     auto [medoidSet, medoids] = runFilteredVamanaIndexing(graph, queries, R, L, alpha);
@@ -674,12 +743,12 @@ int main() {
     evaluateGroundTruth(loadedGraph,query_vectors, queries, ground_truth, L, K, medoidSet,medoids);
     
 
-    auto [stitchedMedoidSet, stitchedMedoids] = runStitchedVamanaIndexing(loadedGraph, queries, R, L, alpha, base_distances);
+    auto [stitchedMedoidSet, stitchedMedoids] = runStitchedVamanaIndexing(graph, R, L, alpha);
 
 
     std::string filename_stiched = "saved_stiched_graph.bin";
     SaveGraph(graph, filename_stiched); 
-    Graph loaded_stiched_Graph = LoadGraph(filename, graphSize, dimension);
+    Graph loaded_stiched_Graph = LoadGraph(filename_stiched, graphSize, dimension);
     evaluateStitchedGroundTruth(loaded_stiched_Graph,query_vectors, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
 }
 
@@ -719,46 +788,3 @@ int main() {
     // std::cout << "Stitched Vamana Indexing (Non-threaded) Execution time: " << duration_stitched_non_threaded.count() << " seconds" << std::endl;
 
 
-    // // Save the results to a file for plotting
-    // std::ofstream resultFile("execution_times.txt");
-    // if (resultFile.is_open()) {
-    //     resultFile << "Vamana Indexing: " << duration_vamana.count() << " seconds" << std::endl;
-    //     resultFile << "Stitched Vamana Indexing: " << duration_stitched.count() << " seconds" << std::endl;
-    //     resultFile << "Vamana Indexing (Non-threaded): " << duration_vamana.count() << " seconds" << std::endl;
-    //     resultFile << "Stitched Vamana Indexing (Non-threaded): " << duration_stitched.count() << " seconds" << std::endl;
-    //     resultFile.close();
-    // } else {
-    //     std::cerr << "Failed to open result file for writing." << std::endl;
-    // }
-
-    // // Visualize the results using a simple bar graph
-    // std::ofstream plotFile("plot_data.txt");
-    // if (plotFile.is_open()) {
-    //     plotFile << "Algorithm Execution Time (seconds)" << std::endl;
-    //     plotFile << "Vamana_Indexing " << duration_vamana.count() << std::endl;
-    //     plotFile << "Stitched_Vamana_Indexing " << duration_stitched.count() << std::endl;
-    //     plotFile << "Vamana_Indexing_Non_threaded " << duration_vamana_non_threaded.count() << std::endl;
-    //     plotFile << "Stitched_Vamana_Indexing_Non_threaded " << duration_stitched_non_threaded.count() << std::endl;
-    //     plotFile.close();
-    // } else {
-    //     std::cerr << "Failed to open plot data file for writing." << std::endl;
-    // }
-
-    // // Generate a plot using gnuplot
-    // std::ofstream gnuplotScript("plot_script.gnuplot");
-    // if (gnuplotScript.is_open()) {
-    //     gnuplotScript << "set terminal png size 800,600\n";
-    //     gnuplotScript << "set output 'execution_times.png'\n";
-    //     gnuplotScript << "set title 'Algorithm Execution Times'\n";
-    //     gnuplotScript << "set xlabel 'Algorithm'\n";
-    //     gnuplotScript << "set ylabel 'Time (seconds)'\n";
-    //     gnuplotScript << "set style data histograms\n";
-    //     gnuplotScript << "set style fill solid 1.00 border -1\n";
-    //     gnuplotScript << "plot 'plot_data.txt' using 2:xtic(1) title columnheader\n";
-    //     gnuplotScript.close();
-
-    //     // Execute the gnuplot script
-    //     int ret = system("gnuplot plot_script.gnuplot");
-    //     if (ret != 0) {
-    //         std::cerr << "Failed to execute gnuplot script." << std::endl;
-    

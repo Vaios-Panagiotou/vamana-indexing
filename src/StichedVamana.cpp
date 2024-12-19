@@ -11,8 +11,8 @@
 
 using namespace std;
 
-pair<unordered_map<float, int>, Graph> StitchedVamanaIndexing(Graph& graph, float alpha, int L_small, int R_small, int R_stitched, vector<vector<float>> base_distances) {
-    int num_nodes = graph.number_of_nodes;
+pair<unordered_map<float, int>, Graph> StitchedVamanaIndexing(Graph& graph, float alpha, int L_small, int R_small, int R_stitched) {
+    // int num_nodes = graph.number_of_nodes;
     MultiGraph multiGraph(0, 0, 0, graph.dimension);
 
     // Step 1: Calculate medoids for each filter
@@ -47,7 +47,7 @@ pair<unordered_map<float, int>, Graph> StitchedVamanaIndexing(Graph& graph, floa
             modifyGraphWithRandomEdges(subgraph, new_r); // Add random edges to the subgraph
 
             int medoid = findMedoid_old(subgraph);  // Get index of medoid for this filter;
-            VamanaIndexing(subgraph, L_small, new_r, alpha, medoid, base_distances);
+            VamanaIndexing(subgraph, L_small, new_r, alpha, medoid,graph);
 
             // Add subgraph to MultiGraph
             {

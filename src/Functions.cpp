@@ -39,7 +39,7 @@ int findMedoid_old(Graph& graph) {
         for (int i = start; i < end; ++i) {
             float sum = 0.0;
             for (int j = 0; j < num_nodes; ++j) {
-                float dist = graph.distance_matrix[i][j];
+                float dist = euclideanDistance(graph.nodes_array[i].point, graph.nodes_array[j].point);
                 sum += dist;
             }
             distance_sums[i] = sum;
@@ -238,7 +238,6 @@ vector<vector<float>> precomputebaseDistances(Graph& graph, const vector<vector<
     return distance_matrix;
 }
 vector<float> precomputeSingularQueryDistances(Graph& graph, const vector<float>& query_vector) {
-    auto start = chrono::high_resolution_clock::now(); // Start timing
 
     int num_nodes = graph.number_of_nodes;
     vector<float> distances(num_nodes, -1.0);
@@ -251,7 +250,6 @@ vector<float> precomputeSingularQueryDistances(Graph& graph, const vector<float>
         }
     }
 
-    auto end = chrono::high_resolution_clock::now(); // End timing
 
     return distances;
 }
@@ -427,4 +425,9 @@ vector<int> Ran_permutation(int n) {// Function to generate a random permutation
     random_shuffle(Nums.begin(), Nums.end());
 
     return Nums; // Return the vector with the random order numbers
+}
+
+string generateKey(int a, int b) {
+    if (a > b) swap(a, b); // Ensure consistent order
+    return to_string(a) + "_" + to_string(b);
 }
