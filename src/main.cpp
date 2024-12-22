@@ -572,15 +572,7 @@ void SaveGraph(const Graph& graph, const std::string& filename) {
         }
     }
 
-    // Save query_distance_matrix
-    int num_nodes = graph.query_distance_matrix.size();
-    int num_queries = num_nodes ? graph.query_distance_matrix[0].size() : 0;
-    outFile.write(reinterpret_cast<const char*>(&num_nodes), sizeof(num_nodes));
-    outFile.write(reinterpret_cast<const char*>(&num_queries), sizeof(num_queries));
 
-    for (const auto& row : graph.query_distance_matrix) {
-        outFile.write(reinterpret_cast<const char*>(row.data()), sizeof(float) * num_queries);
-    }
 
     outFile.close();
 }
@@ -622,15 +614,6 @@ Graph LoadGraph(const std::string& filename, int graphSize, int dimension) {
         graph.nodes_array[i] = node;
     }
 
-    // Load query_distance_matrix
-    int num_queries;
-    inFile.read(reinterpret_cast<char*>(&num_nodes), sizeof(num_nodes));
-    inFile.read(reinterpret_cast<char*>(&num_queries), sizeof(num_queries));
-
-    graph.query_distance_matrix.resize(num_nodes, vector<float>(num_queries));
-    for (auto& row : graph.query_distance_matrix) {
-        inFile.read(reinterpret_cast<char*>(row.data()), sizeof(float) * num_queries);
-    }
 
     inFile.close();
     return graph;
@@ -711,7 +694,7 @@ int main() {
 
     int num_nodes = nodes.size();
     int dimension = 102;
-    Graph graph(num_nodes, 20, dimension);
+    Graph graph(num_nodes, R, dimension);
 
     for (size_t i = 0; i < nodes.size(); ++i) {
         graph.nodes_array[i].point = std::vector<float>(nodes[i].begin() + 2, nodes[i].end());
@@ -751,40 +734,3 @@ int main() {
     Graph loaded_stiched_Graph = LoadGraph(filename_stiched, graphSize, dimension);
     evaluateStitchedGroundTruth(loaded_stiched_Graph,query_vectors, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
 }
-
-
-
-
-
-
-
-
-    // modifyGraphWithRandomEdges(graph, R); // Add random edges to the subgraph
-
-    // std::cout << "\b " << std::endl;
-    // auto start_vamana = std::chrono::high_resolution_clock::now();
-    // testVamanaIndexing_threading(graph, queries, nodes, ground_truth, R, L, alpha, K, base_distances);
-    // auto end_vamana = std::chrono::high_resolution_clock::now();
-    // std::chrono::duration<double> duration_vamana = end_vamana - start_vamana;
-    // std::cout << "Vamana Indexing Execution time: " << duration_vamana.count() << " seconds" << std::endl;
-
-    // auto start_stitched = std::chrono::high_resolution_clock::now();
-    // testStichedVamanaIndexing_threading(graph, queries, nodes, ground_truth, R, L, alpha, K, base_distances);
-    // auto end_stitched = std::chrono::high_resolution_clock::now();
-    // std::chrono::duration<double> duration_stitched = end_stitched - start_stitched;
-    // std::cout << "Stitched Vamana Indexing Execution time: " << duration_stitched.count() << " seconds" << std::endl;
-
-
-    // auto start_vamana_non_threaded = std::chrono::high_resolution_clock::now();
-    // testVamanaIndexing(graph, queries, nodes, ground_truth, R, L, alpha, K, base_distances);
-    // auto end_vamana_non_threaded = std::chrono::high_resolution_clock::now();
-    // std::chrono::duration<double> duration_vamana_non_threaded = end_vamana_non_threaded - start_vamana_non_threaded;
-    // std::cout << "Vamana Indexing (Non-threaded) Execution time: " << duration_vamana_non_threaded.count() << " seconds" << std::endl;
-
-    // auto start_stitched_non_threaded = std::chrono::high_resolution_clock::now();
-    // testStichedVamanaIndexing(graph, queries, nodes, ground_truth, R, L, alpha, K, base_distances);
-    // auto end_stitched_non_threaded = std::chrono::high_resolution_clock::now();
-    // std::chrono::duration<double> duration_stitched_non_threaded = end_stitched_non_threaded - start_stitched_non_threaded;
-    // std::cout << "Stitched Vamana Indexing (Non-threaded) Execution time: " << duration_stitched_non_threaded.count() << " seconds" << std::endl;
-
-
