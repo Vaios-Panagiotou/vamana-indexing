@@ -109,7 +109,7 @@ void test_GreedySearch() {
     };
 
     // Run GreedySearch with isQuery set to false (using base distance_matrix)
-    auto [result, visited] = GreedySearch(graph, xq, k, L, medoid, false, base_distances);
+    auto [result, visited] = GreedySearch(graph, xq, k, L, medoid, false, base_distances[xq]);
 
     // Check results
     TEST_CHECK(result == expected_result);
@@ -117,7 +117,7 @@ void test_GreedySearch() {
 
     // Verify behavior with a higher L value
     L = 10;
-    auto [result_large_L, visited_large_L] = GreedySearch(graph, xq, k, L, medoid, false, base_distances);
+    auto [result_large_L, visited_large_L] = GreedySearch(graph, xq, k, L, medoid, false, base_distances[xq]);
     TEST_CHECK(result_large_L == expected_result);
     TEST_CHECK(visited_large_L == expected_visited);
 }
@@ -142,7 +142,7 @@ void test_RobustPrune(void) {
         {2.828, 1.414, 0.0}
     };
 
-    RobustPrune(graph, p, V, alpha, R, base_distances);
+    RobustPrune(graph, p, V, alpha, R, graph);
 
     // Check if pruning maintains edge limits
     TEST_CHECK(graph.nodes_array[p].edges.size() <= static_cast<size_t>(R));
@@ -169,7 +169,7 @@ void test_VamanaIndexing() {
         {2.828, 1.414, 0.0}
     };
 
-    VamanaIndexing(graph, L, R, alpha, medoid, base_distances);
+    VamanaIndexing(graph, L, R, alpha, medoid, graph);
 
     // Check if the graph has been indexed correctly
     for (int i = 0; i < num_nodes; ++i) {
@@ -204,7 +204,7 @@ void test_FilteredGreedySearch() {
         {2.828, 1.414, 0.0}
     };
 
-    auto [result, visited] = FilteredGreedySearch(graph, xq, k, L, medoids, filter, false, medoid_set);
+    auto [result, visited] = FilteredGreedySearch(graph, xq, k, L, medoids, filter, false, medoid_set, base_distances[xq]);
 
     // Expected result
     vector<int> expected_result = {1, 0};
@@ -256,7 +256,7 @@ void test_StitchedVamanaIndexing() {
         {2.828, 1.414, 0.0}
     };
 
-    auto [medoids, stitched_graph] = StitchedVamanaIndexing(graph, alpha, L_small, R_small, R_stitched, base_distances);
+    auto [medoids, stitched_graph] = StitchedVamanaIndexing(graph, alpha, L_small, R_small, R_stitched);
 
     // Check if the graph has been indexed correctly
     for (int i = 0; i < stitched_graph.number_of_nodes; ++i) {

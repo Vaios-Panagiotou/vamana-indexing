@@ -19,6 +19,12 @@ unordered_map<float, int> FilteredVamanaIndexing(Graph& graph, float alpha, int 
 
     // Step 2: Calculate medoids for each filter
     unordered_map<float, int> medoids = FindMedoid(graph, 1);  // Sample size is set to 100, adjust as necessary
+    // Step 3: Create a map from filters to points
+    unordered_map<float, vector<int>> filters_to_points;
+    filters_to_points=graph.filters_to_points;
+
+    // Output the size of the filters_to_points map
+    cout << "Size of filters_to_points: " << filters_to_points.size() << endl;
 
     set<int> medoidSet;
     for (const auto& pair : medoids) {

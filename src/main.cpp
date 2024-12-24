@@ -649,6 +649,9 @@ int main() {
     int L = config["L"];
     float alpha = config["alpha"];
     int K = config["K"];
+    bool onlyStitched = config["OnlyStiched"];
+    bool onlyFiltered = config["onlyFiltered"];
+    bool both = config["Both"];
 
     if (L < K){//L should be greater than K
         cout << "L should be greater than K" << endl;
@@ -718,19 +721,19 @@ int main() {
     // auto base_distances = precomputebaseDistances(graph, vectors);
 
 
-    auto [medoidSet, medoids] = runFilteredVamanaIndexing(graph, queries, R, L, alpha);
-    std::string filename = "saved_graph.bin";
-    SaveGraph(graph, filename); 
-    Graph loadedGraph = LoadGraph(filename, graphSize, dimension);
+    if (onlyFiltered || both) {
+        auto [medoidSet, medoids] = runFilteredVamanaIndexing(graph, queries, R, L, alpha);
+        std::string filename = "saved_graph.bin";
+        SaveGraph(graph, filename); 
+        Graph loadedGraph = LoadGraph(filename, graphSize, dimension);
+        evaluateGroundTruth(loadedGraph, query_vectors, queries, ground_truth, L, K, medoidSet, medoids);
+    }
 
-    evaluateGroundTruth(loadedGraph,query_vectors, queries, ground_truth, L, K, medoidSet,medoids);
-    
-
-    auto [stitchedMedoidSet, stitchedMedoids] = runStitchedVamanaIndexing(graph, R, L, alpha);
-
-
-    std::string filename_stiched = "saved_stiched_graph.bin";
-    SaveGraph(graph, filename_stiched); 
-    Graph loaded_stiched_Graph = LoadGraph(filename_stiched, graphSize, dimension);
-    evaluateStitchedGroundTruth(loaded_stiched_Graph,query_vectors, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
+    if (onlyStitched || both) {
+        auto [stitchedMedoidSet, stitchedMedoids] = runStitchedVamanaIndexing(graph, R, L, alpha);
+        std::string filename_stitched = "saved_stitched_graph.bin";
+        SaveGraph(graph, filename_stitched); 
+        Graph loaded_stitched_Graph = LoadGraph(filename_stitched, graphSize, dimension);
+        evaluateStitchedGroundTruth(loaded_stitched_Graph, query_vectors, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
+    }
 }
