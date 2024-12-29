@@ -22,8 +22,8 @@ struct Graph {
     int R;  // Out-degree number (max number of neighbors)
     int number_of_nodes;  // Number of nodes
     int dimension;  // Dimension of the points (vector size)
-    vector<vector<float>> distance_matrix;  // Matrix to store pairwise distances between nodes
-    vector<vector<float>> query_distance_matrix;  // Matrix to store distances from each node to each query
+    // vector<vector<float>> distance_matrix;  // Matrix to store pairwise distances between nodes
+    // vector<vector<float>> query_distance_matrix;  // Matrix to store distances from each node to each query
     unordered_map<float, vector<int>> filters_to_points;  // Map from filters to points
 
     // Constructor to initialize the graph
