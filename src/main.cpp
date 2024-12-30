@@ -737,3 +737,4 @@ int main() {
         evaluateStitchedGroundTruth(loaded_stitched_Graph, query_vectors, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
     }
 }
+//testing
