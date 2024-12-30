@@ -346,72 +346,53 @@ void evaluateGroundTruth(Graph& graph, const std::vector<std::vector<float>>& qu
     auto start = std::chrono::high_resolution_clock::now();
 
     int num_queries = original_query_vectors.size();
-    std::vector<std::thread> threads;
-    std::mutex mtx;
-    int num_threads = std::thread::hardware_concurrency();
-    std::atomic<int> correct_count(0);
-    std::atomic<int> query_percentage(0);
+    int correct_count = 0;
+    int query_percentage = 0;
 
     // Variables for time tracking
     int filter_neg1_count = 0, other_filter_count = 0;
     double filter_neg1_total_time = 0.0, other_filter_total_time = 0.0;
 
-    auto process_queries = [&](int start, int end) {
-        for (int i = start; i < end; ++i) {
-            if (i % (num_queries / 10) == 0 && i != 0) {
-                query_percentage++;
-                std::lock_guard<std::mutex> lock(mtx);
-                std::cout << "[INFO] " << (query_percentage * 10) << "% of queries processed." << std::endl;
-            }
-
-            int query_id = i;
-            int query_filter = original_query_vectors[i][1];
-
-            // Start timing for this query
-            auto query_start = std::chrono::high_resolution_clock::now();
-
-            vector<float> distances = precomputeSingularQueryDistances(graph, query_vectors[i]);
-            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet, distances);
-
-            // End timing for this query
-            auto query_end = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> query_duration = query_end - query_start;
-
-            if (query_filter == -1) {
-                std::lock_guard<std::mutex> lock(mtx);
-                filter_neg1_total_time += query_duration.count();
-                filter_neg1_count++;
-            } else {
-                std::lock_guard<std::mutex> lock(mtx);
-                other_filter_total_time += query_duration.count();
-                other_filter_count++;
-            }
-
-            std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
-            std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
-
-            std::vector<int> intersection;
-            std::set_intersection(
-                ground_truth_set.begin(), ground_truth_set.end(),
-                nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
-                std::back_inserter(intersection)
-            );
-
-            if (intersection.size() >= 0.9 * ground_truth_set.size()) {
-                correct_count++;
-            }
+    for (int i = 0; i < num_queries; ++i) {
+        if (i % (num_queries / 10) == 0 && i != 0) {
+            query_percentage++;
+            std::cout << "[INFO] " << (query_percentage * 10) << "% of queries processed." << std::endl;
         }
-    };
 
-    int queries_per_thread = num_queries / num_threads;
-    for (int t = 0; t < num_threads; ++t) {
-        int start = t * queries_per_thread;
-        int end = (t == num_threads - 1) ? num_queries : start + queries_per_thread;
-        threads.emplace_back(process_queries, start, end);
-    }
+        int query_id = i;
+        int query_filter = original_query_vectors[i][1];
 
-    for (auto& thread : threads) {
-        thread.join();
+        // Start timing for this query
+        auto query_start = std::chrono::high_resolution_clock::now();
+
+        vector<float> distances = precomputeSingularQueryDistances(graph, query_vectors[i]);
+        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet, distances);
+
+        // End timing for this query
+        auto query_end = std::chrono::high_resolution_clock::now();
+        std::chrono::duration<double> query_duration = query_end - query_start;
+
+        if (query_filter == -1) {
+            filter_neg1_total_time += query_duration.count();
+            filter_neg1_count++;
+        } else {
+            other_filter_total_time += query_duration.count();
+            other_filter_count++;
+        }
+
+        std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
+        std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
+
+        std::vector<int> intersection;
+        std::set_intersection(
+            ground_truth_set.begin(), ground_truth_set.end(),
+            nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
+            std::back_inserter(intersection)
+        );
+
+        if (intersection.size() >= 0.9 * ground_truth_set.size()) {
+            correct_count++;
+        }
     }
 
     // Calculate average times
@@ -453,73 +434,55 @@ void evaluateStitchedGroundTruth(Graph& graph, const std::vector<std::vector<flo
     auto start = std::chrono::high_resolution_clock::now();
 
     int num_queries = original_query_vectors.size();
-    std::vector<std::thread> threads;
-    std::mutex mtx;
-    int num_threads = std::thread::hardware_concurrency();
-    std::atomic<int> correct_count(0);
-    std::atomic<int> query_percentage(0);
+    int correct_count = 0;
+    int query_percentage = 0;
 
     // Variables for time tracking
     int filter0_count = 0, other_filter_count = 0;
     double filter0_total_time = 0.0, other_filter_total_time = 0.0;
 
-    auto process_queries = [&](int start, int end) {
-        for (int i = start; i < end; ++i) {
-            if (i % (num_queries / 10) == 0 && i != 0) {
-                query_percentage++;
-                std::lock_guard<std::mutex> lock(mtx);
-                std::cout << "[INFO] " << (query_percentage * 10) << "% of queries processed." << std::endl;
-            }
-
-            int query_id = i;
-            int query_filter = original_query_vectors[i][1];
-
-            // Start timing for this query
-            auto query_start = std::chrono::high_resolution_clock::now();
-
-            vector<float> distances = precomputeSingularQueryDistances(graph, query_vectors[i]);
-            auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet, distances);
-
-            // End timing for this query
-            auto query_end = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> query_duration = query_end - query_start;
-
-            if (query_filter == 0) {
-                std::lock_guard<std::mutex> lock(mtx);
-                filter0_total_time += query_duration.count();
-                filter0_count++;
-            } else {
-                std::lock_guard<std::mutex> lock(mtx);
-                other_filter_total_time += query_duration.count();
-                other_filter_count++;
-            }
-
-            std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
-            std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
-
-            std::vector<int> intersection;
-            std::set_intersection(
-                ground_truth_set.begin(), ground_truth_set.end(),
-                nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
-                std::back_inserter(intersection)
-            );
-
-            if (intersection.size() >= 0.9 * ground_truth_set.size()) {
-                correct_count++;
-            }
+    for (int i = 0; i < num_queries; ++i) {
+        if (i % (num_queries / 10) == 0 && i != 0) {
+            query_percentage++;
+            std::cout << "[INFO] " << (query_percentage * 10) << "% of queries processed." << std::endl;
         }
-    };
 
-    int queries_per_thread = num_queries / num_threads;
-    for (int t = 0; t < num_threads; ++t) {
-        int start = t * queries_per_thread;
-        int end = (t == num_threads - 1) ? num_queries : start + queries_per_thread;
-        threads.emplace_back(process_queries, start, end);
+        int query_id = i;
+        int query_filter = original_query_vectors[i][1];
+
+        // Start timing for this query
+        auto query_start = std::chrono::high_resolution_clock::now();
+
+        vector<float> distances = precomputeSingularQueryDistances(graph, query_vectors[i]);
+        auto [nearest_neighbors, visited_nodes] = FilteredGreedySearch(graph, query_id, k, L, medoids, query_filter, true, medoidSet, distances);
+
+        // End timing for this query
+        auto query_end = std::chrono::high_resolution_clock::now();
+        std::chrono::duration<double> query_duration = query_end - query_start;
+
+        if (query_filter == 0) {
+            filter0_total_time += query_duration.count();
+            filter0_count++;
+        } else {
+            other_filter_total_time += query_duration.count();
+            other_filter_count++;
+        }
+
+        std::set<int> ground_truth_set(ground_truth[i].begin(), ground_truth[i].end());
+        std::set<int> nearest_neighbors_set(nearest_neighbors.begin(), nearest_neighbors.end());
+
+        std::vector<int> intersection;
+        std::set_intersection(
+            ground_truth_set.begin(), ground_truth_set.end(),
+            nearest_neighbors_set.begin(), nearest_neighbors_set.end(),
+            std::back_inserter(intersection)
+        );
+
+        if (intersection.size() >= 0.9 * ground_truth_set.size()) {
+            correct_count++;
+        }
     }
 
-    for (auto& thread : threads) {
-        thread.join();
-    }
     std::cout << "[INFO] 100% of queries processed." << std::endl;
 
     // Calculate averages
@@ -737,4 +700,3 @@ int main() {
         evaluateStitchedGroundTruth(loaded_stitched_Graph, query_vectors, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
     }
 }
-//testing
