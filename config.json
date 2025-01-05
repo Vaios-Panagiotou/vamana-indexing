@@ -9,5 +9,8 @@
     "gt_file": "ground_truth_filtered.bin",
     "OnlyStiched": false,
     "onlyFiltered": false,
+    "OnlyStiched_gt": true,
+    "onlyFiltered_gt": true,
     "Both": true
+    
 }
