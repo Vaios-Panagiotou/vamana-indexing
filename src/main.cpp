@@ -614,6 +614,8 @@ int main() {
     int K = config["K"];
     bool onlyStitched = config["OnlyStiched"];
     bool onlyFiltered = config["onlyFiltered"];
+    bool onlyStitched_gt = config["OnlyStiched_gt"];
+    bool onlyFiltered_gt = config["onlyFiltered_gt"];
     bool both = config["Both"];
 
     if (L < K){//L should be greater than K
@@ -689,7 +691,9 @@ int main() {
         std::string filename = "saved_graph.bin";
         SaveGraph(graph, filename); 
         Graph loadedGraph = LoadGraph(filename, graphSize, dimension);
-        evaluateGroundTruth(loadedGraph, query_vectors, queries, ground_truth, L, K, medoidSet, medoids);
+        if (onlyFiltered_gt) {
+            evaluateGroundTruth(loadedGraph, query_vectors, queries, ground_truth, L, K, medoidSet, medoids);
+        }
     }
 
     if (onlyStitched || both) {
@@ -697,6 +701,8 @@ int main() {
         std::string filename_stitched = "saved_stitched_graph.bin";
         SaveGraph(graph, filename_stitched); 
         Graph loaded_stitched_Graph = LoadGraph(filename_stitched, graphSize, dimension);
-        evaluateStitchedGroundTruth(loaded_stitched_Graph, query_vectors, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
+        if (onlyStitched_gt) {
+            evaluateStitchedGroundTruth(loaded_stitched_Graph, query_vectors, queries, ground_truth, L, K, stitchedMedoidSet, stitchedMedoids);
+        }
     }
 }
