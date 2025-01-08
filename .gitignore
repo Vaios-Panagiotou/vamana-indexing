@@ -1,1 +1,4 @@
 src/legacy.cpp
+main
+saved_graph.bin
+saved_stitched_graph.bin
