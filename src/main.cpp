@@ -13,6 +13,8 @@
 #include <mutex>
 #include <atomic>
 #include <utility>
+#include <cstdlib>
+#include <cstdint>
 #include <limits>
 #include <set>
 

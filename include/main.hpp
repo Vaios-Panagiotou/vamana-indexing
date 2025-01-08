@@ -2,7 +2,7 @@
 #include <string>  // Include string header
 #include <set>
 #include <unordered_map>
-
+#include <cstdint>
 using namespace std;
 
 #ifndef MAIN_HPP

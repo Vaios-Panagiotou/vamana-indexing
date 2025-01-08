@@ -12,6 +12,8 @@
 #include "main.hpp"
 #include <stdexcept>
 #include <thread>
+#include <random>
+
 #include <mutex>
 using namespace std;
 

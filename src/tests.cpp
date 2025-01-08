@@ -32,8 +32,6 @@ void test_euclideanDistance() {
     b = {4.0, 6.0};
     result = euclideanDistance(a, b);
     TEST_CHECK(fabs(result - 5.0) < 1e-6);
-
-
 }
 
 // Unit Test for Ran_permutation
@@ -74,11 +72,6 @@ void setup_dummy_graph(Graph &graph) {
     graph.nodes_array[0].edges = {1, 2};
     graph.nodes_array[1].edges = {0};
     graph.nodes_array[2].edges = {0};
-
-    // Set up a dummy distance matrix
-    graph.distance_matrix = {{0.0, 1.414, 2.828},
-                             {1.414, 0.0, 1.414},
-                             {2.828, 1.414, 0.0}};
 }
 
 // Unit Test for GreedySearch
@@ -316,6 +309,7 @@ void test_FilteredVamanaIndexing() {
         }
     }
 }
+
 TEST_LIST = {
     {"test_euclideanDistance", test_euclideanDistance},
     {"test_Ran_permutation", test_Ran_permutation},
