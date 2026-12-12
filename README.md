@@ -25,8 +25,8 @@ A C++17 implementation of graph-based approximate nearest-neighbor indexing base
 
 | Contributor | Student ID | Contribution | Email |
 | --- | --- | --- | --- |
-| Βαιος Παναγιωτου (Vaios Panagiotou) | sdi2100133 | **Primary implementation contribution:** Stitched and Filtered Vamana, medoid calculation, and helper functions | sdi2100133@di.uoa.gr |
-| Γιωργος Σκουρας (Giorgos Skouras) | sdi2100172 | Greedy search, tests, and helper functions | sdi2100172@di.uoa.gr |
+| [Βαιος Παναγιωτου (Vaios Panagiotou)](https://github.com/Vaios-Panagiotou) | sdi2100133 | **Primary implementation contribution:** Stitched and Filtered Vamana, medoid calculation, and helper functions | sdi2100133@di.uoa.gr |
+| [Γιωργος Σκουρας (Giorgos Skouras)](https://github.com/GioSkouras) | sdi2100172 | Greedy search, tests, and helper functions | sdi2100172@di.uoa.gr |
 
 Vaios Panagiotou contributed the larger share of the implementation, taking responsibility for both major filtered-indexing variants and medoid calculation. Giorgos Skouras focused on greedy search and the test suite. The optimization work was done jointly, and the team worked in close, in-person collaboration throughout the project.
 
@@ -184,10 +184,10 @@ Project_Παρουσιαση.pdf     Project presentation
 
 | Συντελεστής | Αριθμός μητρώου | Συνεισφορά | Email |
 | --- | --- | --- | --- |
-| Βαιος Παναγιωτου (Vaios Panagiotou) | sdi2100133 | **Κύρια συνεισφορά στην υλοποίηση:** Stitched και Filtered Vamana, υπολογισμός medoid και βοηθητικές συναρτήσεις | sdi2100133@di.uoa.gr |
-| Γιωργος Σκουρας (Giorgos Skouras) | sdi2100172 | Greedy search, δοκιμές και βοηθητικές συναρτήσεις | sdi2100172@di.uoa.gr |
+| [Βαιος Παναγιωτου (Vaios Panagiotou)](https://github.com/Vaios-Panagiotou) | sdi2100133 | **Κύρια συνεισφορά στην υλοποίηση:** Stitched και Filtered Vamana, υπολογισμός medoid και βοηθητικές συναρτήσεις | sdi2100133@di.uoa.gr |
+| [Γιωργος Σκουρας (Giorgos Skouras)](https://github.com/GioSkouras) | sdi2100172 | Greedy search, δοκιμές και βοηθητικές συναρτήσεις | sdi2100172@di.uoa.gr |
 
-Ο Βαιος Παναγιωτου είχε τη μεγαλύτερη συνεισφορά στην υλοποίηση, αναλαμβάνοντας τις δύο βασικές παραλλαγές filtered indexing και τον υπολογισμό medoid. Ο Γιωργος Σκουρας επικεντρώθηκε στο greedy search και στη σουίτα δοκιμών. Η βελτιστοποίηση έγινε από κοινού και τα μέλη της ομάδας συνεργάστηκαν στενά και διά ζώσης σε όλη τη διάρκεια της εργασίας.
+Ο Βαιος Παναγιωτου είχε τη μεγαλύτερη συνεισφορά στην υλοποίηση, αναλαμβάνοντας τις δύο βασικές παραλλαγές filtered indexing και τον υπολογισμό medoid. Ο Γιωργος Σκουρας επικεντρώθηκε στο greedy search και στα unit tests. Η βελτιστοποίηση έγινε από κοινού και τα μέλη της ομάδας συνεργάστηκαν στενά και διά ζώσης σε όλη τη διάρκεια της εργασίας.
 
 ## Αλγόριθμοι
 
